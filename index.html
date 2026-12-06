@@ -103,8 +103,8 @@ header.top{
 .lid{transform-box:fill-box;transform:scaleY(0)}
 .lid-top{transform-origin:top}
 .lid-bottom{transform-origin:bottom}
-#eyeGaze{transition:transform .17s cubic-bezier(.33,.72,.35,1);will-change:transform}
-@media (prefers-reduced-motion: reduce){#eyeGaze{transition:none}}
+#eyeGaze{transition:transform .055s cubic-bezier(.2,.85,.3,1);will-change:transform}
+@media (prefers-reduced-motion: reduce){#eyeGaze{transition:transform .17s ease-out}}
 @keyframes eyelid{0%,100%{transform:scaleY(0)}42%,58%{transform:scaleY(1)}}
 .eye.blink .lid{animation:eyelid .34s cubic-bezier(.4,0,.2,1)}
 .brand .t{
@@ -369,6 +369,13 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 @media (max-width:660px){
   body{font-size:17px}
 
+  /* Шапка прокручивается вместе со страницей: на каждый пиксель скролла
+     ничего не перестраивается, поэтому нет дёрганья. Вместо неё сверху
+     тонкая полоса прогресса — она анимируется через transform (GPU). */
+  header.top{position:static;backdrop-filter:none;-webkit-backdrop-filter:none;background:transparent;border-bottom:none}
+  .top-in{background:var(--bg);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+  body .rail{display:block}
+
   /* меньше нагрузки на GPU: два пятна вместо четырёх, мягче блюр */
   .bg i{filter:blur(72px);will-change:auto}
   .bg .b3,.bg .b4{display:none}
@@ -448,25 +455,19 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   .brand .t{font-size:14.5px}
   .eye{width:52px;height:32px}
 }
-/* компактная шапка при скролле — контент не зажа́т */
-@media (max-width:660px){
-  body.scrolled .top-in{padding-top:7px;padding-bottom:7px}
-  body.scrolled .eye{width:40px;height:24px}
-  body.scrolled .brand .t{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-  body.scrolled .brand .s{display:none}
-  body.scrolled .scorenum{font-size:13px}
-  body.scrolled .top-in{flex-wrap:nowrap;gap:10px}
-  body.scrolled .brand{flex:1 1 auto;min-width:0;overflow:hidden}
-  body.scrolled .brand>div{min-width:0;overflow:hidden}
-  body.scrolled .t-full{display:none}
-  body.scrolled .t-short{display:inline}
-  body.scrolled .brand .t{white-space:nowrap;display:block;overflow:hidden}
-  body.scrolled .scorebox{order:0;flex:0 0 auto;width:auto;min-width:0;max-width:46%;gap:8px}
-  body.scrolled .barwrap{min-width:40px}
+/* Тонкая полоса прогресса: анимируется только transform,
+   поэтому прокрутка не заедает даже на слабом телефоне. */
+.rail{
+  position:fixed; top:0; left:0; right:0; height:3px; z-index:40;
+  pointer-events:none; display:none; background:transparent;
 }
-@media (prefers-reduced-motion: no-preference){
-  .eye,.brand .t,.top-in{transition:width .18s ease,height .18s ease,font-size .18s ease,padding .18s ease}
+.rail i{
+  display:block; height:100%; width:100%;
+  transform:scaleX(0); transform-origin:0 50%;
+  background:linear-gradient(90deg,var(--accent),var(--accent2) 65%,var(--accent3));
+  transition:transform .25s cubic-bezier(.2,.8,.2,1);
 }
+@media (prefers-reduced-motion: reduce){ .rail i{transition:none} }
 /* телефон в горизонтали: тот же облегчённый рендер */
 @media (max-width:345px){
   nav.tabs{gap:3px;padding-left:10px;padding-right:10px}
@@ -512,6 +513,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 </head>
 <body>
 <div class="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
+<div class="rail" aria-hidden="true"><i id="railBar"></i></div>
 <header class="top">
   <div class="top-in">
     <div class="brand">
@@ -1528,7 +1530,10 @@ function updateHeader(){
   const totalEl = document.getElementById("total");
   if(totalEl) totalEl.textContent = tot;
   if(earnedEl) earnedEl.textContent = fmt(e);
-  if(bar) bar.style.width = (tot ? (e / tot * 100) : 0).toFixed(1) + "%";
+  const pct = tot ? e / tot : 0;
+  if(bar) bar.style.width = (pct * 100).toFixed(1) + "%";
+  const rail = document.getElementById("railBar");
+  if(rail) rail.style.transform = "scaleX(" + (pct > 0 ? Math.max(0.02, pct) : 0).toFixed(3) + ")";
   return { e: e, tot: tot };
 }
 
@@ -2382,22 +2387,63 @@ document.addEventListener("keydown", function(e){
   }
 });
 
-/* ---------- eye: следит за курсором ---------- */
+/* ---------- eye: резкие хаотичные рывки (саккады) ---------- */
 (function initEye(){
   const wrap = document.getElementById("eye");
   const svg = document.getElementById("eyeSvg");
   const gaze = document.getElementById("eyeGaze");
   if(!wrap || !svg || !gaze) return;
 
-  const MAX_X = 21, MAX_Y = 8;
-  const IDLE_AFTER = 2400;
+  const MAX_X = 21, MAX_Y = 8.5;
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let tx = 0, ty = 0;
-  let lastMove = -1e9, t0 = performance.now(), raf = 0, running = true;
+  let curX = 0, curY = 0, hasCursor = false;
+  let lastMove = -1e9;
+  let raf = 0, running = true;
 
+  function rand(a, b){ return a + Math.random() * (b - a); }
+  function clamp(v, m){ return v > m ? m : (v < -m ? -m : v); }
   function apply(){
-    gaze.style.transform = "translate(" + tx.toFixed(2) + "px, " + ty.toFixed(2) + "px)";
+    gaze.style.transform = "translate(" + tx.toFixed(1) + "px, " + ty.toFixed(1) + "px)";
+  }
+
+  /* куда прыгнуть: в сторону курсора (с ошибкой) или в случайную точку */
+  function pickTarget(now){
+    const followsCursor = hasCursor && (now - lastMove < 700) && Math.random() > 0.25;
+    if(followsCursor){
+      tx = clamp(curX + rand(-2.8, 2.8), MAX_X);
+      ty = clamp(curY + rand(-1.2, 1.2), MAX_Y);
+    } else {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.pow(Math.random(), 0.55);   // чаще к краю, как настоящий взгляд
+      tx = Math.cos(a) * MAX_X * r;
+      ty = Math.sin(a) * MAX_Y * r;
+      /* иногда скачок строго по горизонтали или вертикали — так тоже бывает */
+      if(Math.random() < 0.28){
+        if(Math.random() < 0.5) ty = rand(-1.5, 1.5);
+        else tx = rand(-2.5, 2.5);
+      }
+    }
+  }
+
+  let timer = 0;
+
+  /* Рывки на setTimeout, а не на requestAnimationFrame: частота кадров
+     не влияет, поэтому серии резких скачков идут ровно и на телефоне. */
+  function tick(){
+    if(!running) return;
+    const now = performance.now();
+    pickTarget(now);
+    apply();
+    timer = setTimeout(tick, scheduleDelay(now));
+  }
+
+  function scheduleDelay(){
+    const r = Math.random();
+    if(r < 0.46) return Math.round(rand(45, 105));     // серия быстрых рывков
+    if(r < 0.58) return Math.round(rand(520, 1150));   // задержал взгляд
+    return Math.round(rand(110, 300));                 // обычный прыжок
   }
 
   function aim(e){
@@ -2406,14 +2452,14 @@ document.addEventListener("keydown", function(e){
     const dx = e.clientX - (r.left + r.width / 2);
     const dy = e.clientY - (r.top + r.height / 2);
     const d = Math.hypot(dx, dy);
-    if(d < 2){ tx = 0; ty = 0; }
+    if(d < 2){ curX = 0; curY = 0; }
     else {
       const k = Math.min(1, d / 420);
-      tx = (dx / d) * MAX_X * k;
-      ty = (dy / d) * MAX_Y * k;
+      curX = (dx / d) * MAX_X * k;
+      curY = (dy / d) * MAX_Y * k;
     }
+    hasCursor = true;
     lastMove = performance.now();
-    apply();
   }
 
   document.addEventListener("pointermove", aim, { passive: true });
@@ -2422,26 +2468,33 @@ document.addEventListener("keydown", function(e){
     if(e.touches && e.touches[0]) aim(e.touches[0]);
   }, { passive: true });
 
-  /* без курсора глаз медленно “оглядывается” */
-  function frame(now){
-    if(!running) return;
-    raf = requestAnimationFrame(frame);
-    if(now - lastMove > IDLE_AFTER){
-      const t = (now - t0) / 1000;
-      tx = Math.sin(t * 0.55) * MAX_X * 0.8;
-      ty = Math.sin(t * 0.9 + 1.1) * MAX_Y * 0.6;
+  let smoothRaf = 0;
+  if(reduce){
+    /* при reduced-motion — спокойное слежение без рывков */
+    let rx = 0, ry = 0;
+    (function smooth(){
+      if(!running) return;
+      smoothRaf = requestAnimationFrame(smooth);
+      const follow = hasCursor && (performance.now() - lastMove < 700);
+      const tgx = follow ? curX : 0;
+      const tgy = follow ? curY : 0;
+      rx += (tgx - rx) * 0.12;
+      ry += (tgy - ry) * 0.12;
+      tx = rx; ty = ry;
       apply();
-    }
+    })();
+  } else {
+    timer = setTimeout(tick, 60);
   }
-  raf = requestAnimationFrame(frame);
 
   document.addEventListener("visibilitychange", function(){
     if(document.hidden){
       running = false;
-      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      cancelAnimationFrame(smoothRaf);
     } else if(!running){
       running = true;
-      raf = requestAnimationFrame(frame);
+      timer = setTimeout(tick, 80);
     }
   });
 
@@ -2451,7 +2504,7 @@ document.addEventListener("keydown", function(e){
         wrap.classList.add("blink");
         setTimeout(function(){ wrap.classList.remove("blink"); }, 380);
         blink();
-      }, 3400 + Math.random() * 5600);
+      }, 2600 + Math.random() * 6200);
     })();
   }
 })();
@@ -2470,20 +2523,6 @@ window.addEventListener("orientationchange", function(){
   setTimeout(function(){ paintSummary(); }, 260);
 });
 
-/* компактная шапка при скролле (телефон) */
-(function(){
-  let raf = 0, on = false;
-  function upd(){
-    raf = 0;
-    const want = window.scrollY > 48;
-    if(want !== on){ on = want; document.body.classList.toggle("scrolled", want); }
-  }
-  window.addEventListener("scroll", function(){
-    if(!raf) raf = requestAnimationFrame(upd);
-  }, { passive: true });
-})();
-
-/* ---------- boot ---------- */
 if(!state.rand) generateRand();
 buildVariantNav();
 buildUI();

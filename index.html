@@ -214,7 +214,26 @@ section.task.revealed .ref{display:block}
 .srow .pts{font-variant-numeric:tabular-nums;color:var(--muted)}
 .srow .pts b{color:var(--text)}
 .mini{width:90px;height:6px;border-radius:99px;background:var(--panel2);overflow:hidden;border:1px solid var(--line)}
-/* график прогресса */
+/* радар по заданиям */
+.radar-wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.radar-wrap svg{display:block;width:100%;max-width:340px;height:auto;margin:0 auto}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--muted);min-width:132px}
+.legend .lg{display:flex;align-items:center;gap:7px}
+.legend .sw{width:14px;height:3px;border-radius:2px;flex:0 0 auto}
+.legend .sw.cur{background:var(--accent);height:3px}
+.legend .sw.best{background:var(--ok);opacity:.55;height:3px}
+.legend b{color:var(--text);font-variant-numeric:tabular-nums}
+.radar .ring{fill:none;stroke:var(--line);stroke-width:1}
+.radar .spoke{stroke:var(--line);stroke-width:1}
+.radar .lbl{fill:var(--muted);font-size:11px;font-family:inherit}
+.radar .val{fill:var(--muted);font-size:9px;font-family:inherit}
+.radar .best{fill:rgba(55,185,139,.13);stroke:var(--ok);stroke-width:1.8;stroke-opacity:.6;stroke-dasharray:4 3}
+.radar .cur{fill:rgba(107,140,255,.22);stroke:var(--accent);stroke-width:2.4}
+.radar .dot{fill:var(--accent)}
+.radar .dotb{fill:var(--ok);opacity:.65}
+.attempt-note{font-size:12px;color:var(--muted);margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.attempt-note button{font:inherit;font-size:11.5px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+.attempt-note button:hover{color:var(--bad);border-color:var(--bad)}
 .chart{margin-top:16px;padding:14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
 .chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .chart-title{font-size:13.5px;font-weight:600;color:var(--text)}
@@ -1123,6 +1142,49 @@ function save(){
   try { localStorage.setItem(STORE, JSON.stringify(state)); } catch(e){}
 }
 
+/* ---------- журнал всех попыток (живёт в отдельном ключе и не сбрасывается) ---------- */
+const LOG_KEY = "eng-trainer-log-v1";
+let attemptLog = [];
+try {
+  const rawLog = localStorage.getItem(LOG_KEY);
+  if(rawLog){
+    const p = JSON.parse(rawLog);
+    if(Array.isArray(p)) attemptLog = p.filter(x=> x && typeof x.pct === "number");
+  }
+} catch(e){}
+
+function saveLog(){
+  try { localStorage.setItem(LOG_KEY, JSON.stringify(attemptLog)); } catch(e){}
+}
+
+function snapshotAttempt(){
+  const tasks = curTasks();
+  let e = 0, tot = 0;
+  const per = tasks.map(t=>{
+    const s = scoreTask(t);
+    e += s.earned; tot += s.total;
+    return s.total ? Math.round(s.earned / s.total * 1000) / 10 : 0;
+  });
+  return {
+    v: vid(),
+    pct: tot ? Math.round(e / tot * 1000) / 10 : 0,
+    tasks: per,
+    ts: Date.now()
+  };
+}
+
+function logAttempt(){
+  const snap = snapshotAttempt();
+  const last = attemptLog[attemptLog.length - 1];
+  if(last && last.v === snap.v && last.pct === snap.pct &&
+     Array.isArray(last.tasks) && snap.tasks.every((x, i)=> x === last.tasks[i])){
+    return;
+  }
+  attemptLog.push(snap);
+  if(attemptLog.length > 500) attemptLog = attemptLog.slice(-500);
+  saveLog();
+}
+
 function esc(s){
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -1379,7 +1441,9 @@ function summaryHTML(){
       '<p class="lead">Счёт обновляется после каждой проверки. Задания с пометкой «с подсказкой» считались с открытыми ответами — имей это в виду. Сейчас открыт ' + esc(VARIANTS[cur].name) + '.</p>' +
       '<div class="bigscore"><span class="v" id="bigv">0</span><span class="of" id="bigof">из 88</span></div>' +
       '<div id="rows"></div>' +
+      '<div class="chart" id="radarBox"></div>' +
       '<div class="chart" id="chartBox"></div>' +
+      '<div class="chart" id="allBox"></div>' +
       '<div class="verdict" id="verdict">Пройди задания — здесь появится разбор.</div>' +
       '<div class="honesty" id="honesty"></div>' +
       '<div class="actions" style="margin-top:16px">' +
@@ -1580,10 +1644,13 @@ function paintSummary(){
   }
 
   paintChart();
+  paintRadar();
+  paintAllAttempts();
 }
 
 /* ---------- график прогресса ---------- */
 function pushHistory(){
+  logAttempt();
   let e = 0, tot = 0;
   curTasks().forEach(t=>{ const s = scoreTask(t); e += s.earned; tot += s.total; });
   if(!tot) return;
@@ -1651,6 +1718,147 @@ function paintChart(){
     '<div class="chart-note" style="margin-top:6px">точек: ' + hist.length + ' · каждая точка — после проверки задания</div>';
 }
 
+/* ---------- радар по заданиям ---------- */
+function paintRadar(){
+  const box = document.getElementById("radarBox");
+  if(!box) return;
+  const tasks = curTasks();
+  const n = tasks.length;
+
+  const cur = tasks.map(t=>{
+    const s = scoreTask(t);
+    return s.total ? s.earned / s.total * 100 : 0;
+  });
+  const best = tasks.map((t, i)=>{
+    let b = cur[i];
+    attemptLog.forEach(a=>{
+      if(a.v === vid() && Array.isArray(a.tasks) && typeof a.tasks[i] === "number"){
+        b = Math.max(b, a.tasks[i]);
+      }
+    });
+    return b;
+  });
+
+  const W = 320, H = 288, cx = 160, cy = 140, R = 96;
+  const ang = i => (-90 + i * (360 / n)) * Math.PI / 180;
+  const pt = (i, v)=> [cx + (R * v / 100) * Math.cos(ang(i)), cy + (R * v / 100) * Math.sin(ang(i))];
+  const poly = vals => vals.map((v, i)=>{
+    const p = pt(i, v);
+    return p[0].toFixed(1) + "," + p[1].toFixed(1);
+  }).join(" ");
+
+  let grid = "";
+  [25, 50, 75, 100].forEach(r=>{
+    const pts = [];
+    for(let i = 0; i < n; i++){
+      const p = pt(i, r);
+      pts.push(p[0].toFixed(1) + "," + p[1].toFixed(1));
+    }
+    grid += '<polygon class="ring" points="' + pts.join(" ") + '"/>';
+  });
+  for(let i = 0; i < n; i++){
+    const p = pt(i, 100);
+    grid += '<line class="spoke" x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '"/>';
+  }
+
+  let labels = "";
+  for(let i = 0; i < n; i++){
+    const a = ang(i);
+    const lx = cx + (R + 17) * Math.cos(a);
+    const ly = cy + (R + 17) * Math.sin(a);
+    const anchor = Math.abs(Math.cos(a)) < 0.25 ? "middle" : (Math.cos(a) > 0 ? "start" : "end");
+    labels += '<text class="lbl" x="' + lx.toFixed(1) + '" y="' + (ly + 4).toFixed(1) + '" text-anchor="' + anchor + '">' + tasks[i].num + '</text>';
+  }
+
+  const dotsCur = cur.map((v, i)=>{
+    const p = pt(i, v);
+    return '<circle class="dot" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3"/>';
+  }).join("");
+  const dotsBest = best.map((v, i)=>{
+    const p = pt(i, v);
+    return '<circle class="dotb" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.2"/>';
+  }).join("");
+
+  const empty = cur.every(v=> v === 0) && best.every(v=> v === 0);
+  const curAvg = Math.round(cur.reduce((a, b)=> a + b, 0) / n);
+  const bestAvg = Math.round(best.reduce((a, b)=> a + b, 0) / n);
+
+  box.innerHTML =
+    '<div class="chart-head"><span class="chart-title">По заданиям</span>' +
+      '<span class="chart-note">' + (empty ? "пока нет данных" : "сейчас " + curAvg + "% · лучшее " + bestAvg + "%") + '</span>' +
+    '</div>' +
+    (empty
+      ? '<div class="chart-empty">Пройди хотя бы одно задание — здесь появится шестиугольник по шести темам.</div>'
+      : '<div class="radar-wrap"><svg class="radar" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Результат по заданиям">' +
+          grid + labels +
+          '<polygon class="best" points="' + poly(best) + '"/>' + dotsBest +
+          '<polygon class="cur" points="' + poly(cur) + '"/>' + dotsCur +
+        '</svg>' +
+        '<div class="legend">' +
+          '<div class="lg"><span class="sw cur"></span>сейчас <b>' + curAvg + '%</b></div>' +
+          '<div class="lg"><span class="sw best"></span>лучшее <b>' + bestAvg + '%</b></div>' +
+          (attemptLog.length ? '<div class="lg" style="opacity:.75">попыток в журнале: <b>' + attemptLog.length + '</b></div>' : '') +
+        '</div></div>');
+}
+
+/* ---------- график всех попыток (не сбрасывается) ---------- */
+function paintAllAttempts(){
+  const box = document.getElementById("allBox");
+  if(!box) return;
+  const all = attemptLog;
+
+  if(all.length < 2){
+    box.innerHTML =
+      '<div class="chart-head"><span class="chart-title">Все попытки</span>' +
+        '<span class="chart-note">' + (all.length ? all[0].pct + "%" : "журнал пуст") + '</span></div>' +
+      '<div class="chart-empty">Журнал не сбрасывается: после двух проверок здесь появится линия всех попыток.</div>';
+    return;
+  }
+
+  const W = 440, H = 124, L = 30, R = 10, T = 12, B = 20;
+  const iw = W - L - R, ih = H - T - B;
+  const xs = i => L + (i / (all.length - 1)) * iw;
+  const ys = p => T + ih - (p / 100) * ih;
+
+  let grid = "";
+  [0, 50, 100].forEach(g=>{
+    const y = ys(g);
+    grid += '<line class="grid" x1="' + L + '" y1="' + y.toFixed(1) + '" x2="' + (W - R) + '" y2="' + y.toFixed(1) + '"/>' +
+            '<text class="axis" x="' + (L - 5) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + g + '</text>';
+  });
+
+  const pts = all.map((a, i)=> [xs(i), ys(a.pct)]);
+  const line = pts.map((p, i)=> (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  const area = line + " L" + pts[pts.length - 1][0].toFixed(1) + " " + ys(0) + " L" + pts[0][0].toFixed(1) + " " + ys(0) + " Z";
+  const dots = pts.map((p, i)=> '<circle class="pt' + (i === pts.length - 1 ? " last" : "") + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (i === pts.length - 1 ? 3.2 : 2) + '"/>').join("");
+
+  const best = Math.max.apply(null, all.map(a=> a.pct));
+  const lastPct = all[all.length - 1].pct;
+  const firstPct = all[0].pct;
+  const delta = Math.round((lastPct - firstPct) * 10) / 10;
+
+  box.innerHTML =
+    '<div class="chart-head"><span class="chart-title">Все попытки</span>' +
+      '<span class="chart-note">всего ' + all.length + ' · лучший ' + best + '% · сейчас ' + lastPct + '%</span>' +
+    '</div>' +
+    '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Все попытки: от ' + firstPct + '% до ' + lastPct + '%">' +
+      '<defs><linearGradient id="allFill" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="var(--accent2)" stop-opacity=".22"/>' +
+        '<stop offset="1" stop-color="var(--accent2)" stop-opacity="0"/>' +
+      '</linearGradient></defs>' +
+      grid +
+      '<line class="lvl" x1="' + L + '" y1="' + ys(90).toFixed(1) + '" x2="' + (W - R) + '" y2="' + ys(90).toFixed(1) + '"/>' +
+      '<text class="lvl-t" x="' + (L + 3) + '" y="' + (ys(90) + 13).toFixed(1) + '">цель 90%</text>' +
+      '<path class="area" d="' + area + '" style="fill:url(#allFill)"/>' +
+      '<path class="line" d="' + line + '"/>' +
+      dots +
+    '</svg>' +
+    '<div class="attempt-note">' +
+      '<span>журнал не сбрасывается кнопкой «Сбросить всё» · прирост ' + (delta > 0 ? "+" : "") + delta + '%</span>' +
+      '<button type="button" id="clearLog">очистить журнал</button>' +
+    '</div>';
+}
+
 /* ---------- evaluation ---------- */
 function bestOf(accepted){ return accepted[0]; }
 
@@ -1658,6 +1866,7 @@ function evaluate(t){
   if(t.type === "translate"){
     state.checked[ck(t)] = true;
     save();
+    logAttempt();
     paint(t);
     updateHeader();
     paintSummary();
@@ -1745,6 +1954,7 @@ function revealTask(t){
     state.checked[ck(t)] = true;
     state.revealed[ck(t)] = true;
     save();
+    logAttempt();
     paint(t);
     updateHeader();
     paintSummary();
@@ -1917,8 +2127,16 @@ document.addEventListener("click", function(e){
     return;
   }
 
+  if(e.target.id === "clearLog"){
+    if(!confirm("Очистить журнал всех попыток? Графики «По заданиям» и «Все попытки» начнутся заново.")) return;
+    attemptLog = [];
+    saveLog();
+    paintSummary();
+    return;
+  }
+
   if(e.target.id === "resetAll"){
-    if(!confirm("Сбросить все ответы и счёт во всех вариантах?")) return;
+    if(!confirm("Сбросить ответы и счёт во всех вариантах? Журнал всех попыток останется.")) return;
     state = { answers: {}, results: {}, marks: {}, checked: {}, revealed: {}, rand: null, caught: {}, history: [] };
     purgeRandom();
     generateRand();

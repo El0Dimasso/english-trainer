@@ -50,8 +50,11 @@ body{
   font-weight:450;
   -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
   -webkit-text-size-adjust:100%;
-  overflow-x:hidden;
+  overflow-x:clip;
 }
+
+/* чистые тапы на мобильных */
+button,summary,input,select,textarea,.tab,.vtab,.mk,.btn,.gap{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 body::after{
   content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
   background:
@@ -65,6 +68,7 @@ body::after{
   position:absolute; display:block; border-radius:50%;
   filter:blur(110px); will-change:transform;
   mix-blend-mode:screen;
+  transform:translateZ(0);
 }
 @media (prefers-color-scheme: light){ .bg i{mix-blend-mode:multiply; filter:blur(120px); opacity:.5} }
 .bg .b1{width:46vmax;height:46vmax;left:4%;top:2%;background:radial-gradient(circle,#5a78ff 0%,transparent 68%);opacity:.72;animation:drift1 34s ease-in-out infinite alternate}
@@ -108,6 +112,7 @@ header.top{
   letter-spacing:.1px; max-width:330px; font-variant-numeric:lining-nums;
 }
 .brand .s{font-size:12.5px;color:var(--muted);line-height:1.3;margin-top:4px;letter-spacing:.2px}
+.brand .t-short{display:none}
 .scorebox{display:flex;align-items:center;gap:12px;min-width:240px;flex:1;max-width:360px}
 .barwrap{flex:1;height:9px;background:color-mix(in srgb,var(--panel2) 80%,transparent);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
 .bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2) 70%,var(--accent3));border-radius:99px;transition:width .45s cubic-bezier(.2,.8,.2,1)}
@@ -331,22 +336,61 @@ section.task.revealed .ref{display:block}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
 .chart-empty{font-size:14.5px;color:var(--muted);padding:18px 0;text-align:center;line-height:1.6}
 .chart .grid{stroke:color-mix(in srgb,var(--line) 85%,transparent);stroke-width:1}
-.chart .axis{fill:var(--muted);font-size:11px;font-family:var(--font-ui)}
+.chart .axis{fill:var(--muted);font-size:12px;font-family:var(--font-ui)}
 .chart .area{fill:url(#chartFill)}
 .chart .line{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
 .chart .pt{fill:var(--chartbg);stroke:var(--accent);stroke-width:2}
 .chart .pt.last{fill:var(--accent)}
 .chart .lvl{stroke:var(--ok);stroke-width:1.2;stroke-dasharray:4 4;opacity:.45}
-.chart .lvl-t{fill:var(--ok);font-size:11px;opacity:.85;font-family:var(--font-ui)}
+.chart .lvl-t{fill:var(--ok);font-size:11.5px;opacity:.88;font-family:var(--font-ui)}
 
 .tag{font-size:12px;padding:2px 9px;border-radius:7px;background:var(--warnbg);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 35%, transparent);font-weight:650}
 .verdict{font-size:16.5px;margin-top:18px;padding:18px;border-radius:14px;background:color-mix(in srgb,var(--panel2) 80%,transparent);border:1px solid var(--line);line-height:1.6}
 footer{max-width:980px;margin:34px auto 0;padding:0 20px;color:var(--muted);font-size:13.5px;text-align:center}
 kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-size:12.5px;font-family:inherit}
 
+/* на тач-экранах hover не должен «залипать» после нажатия */
+@media (hover:none){
+  .tab:hover,.vtab:hover,.btn:hover,.mk:hover,.attempt-note button:hover{transform:none}
+  .tab:hover{color:var(--muted);border-color:var(--line)}
+  .tab.active:hover{color:#fff;border-color:transparent}
+  .vtab:hover{color:var(--muted);border-color:var(--line)}
+  .vtab.active:hover{color:var(--accent);border-color:var(--accent)}
+  .btn:hover{border-color:var(--line)}
+  .btn.primary:hover{filter:none}
+  .mk[data-mark="yes"]:hover{background:transparent;border-color:var(--line);color:var(--muted)}
+  .mk[data-mark="no"]:hover{background:transparent;border-color:var(--line);color:var(--muted)}
+  .mk[data-mark="yes"].active:hover{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+  .mk[data-mark="no"].active:hover{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+  .attempt-note button:hover{color:var(--muted);border-color:var(--line)}
+}
+
 /* ---------- mobile ---------- */
 @media (max-width:660px){
   body{font-size:17px}
+
+  /* меньше нагрузки на GPU: два пятна вместо четырёх, мягче блюр */
+  .bg i{filter:blur(72px);will-change:auto}
+  .bg .b3,.bg .b4{display:none}
+  .bg .b1{width:70vmax;height:70vmax;opacity:.5}
+  .bg .b2{width:62vmax;height:62vmax;opacity:.42}
+
+  /* стеклянные эффекты на телефоне дорогие — оставляем только в шапке */
+  .card{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel)}
+  .tab{background:var(--panel)}
+  .item{background:var(--panel2)}
+  header.top{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
+
+  /* отступы под «вырез» экрана */
+  .wrap{padding-left:max(13px, env(safe-area-inset-left));padding-right:max(13px, env(safe-area-inset-right))}
+  nav.tabs,nav.vtabs{padding-left:max(13px, env(safe-area-inset-left));padding-right:max(13px, env(safe-area-inset-right))}
+  .top-in{padding-left:max(13px, env(safe-area-inset-left));padding-right:max(13px, env(safe-area-inset-right))}
+
+  /* компактнее шапка, чтобы контент начинался выше */
+  .top-in{padding-top:9px;padding-bottom:9px}
+  .eye{width:56px;height:34px}
+  .brand .t{font-size:15px;line-height:1.22;letter-spacing:0}
+  .brand .s{font-size:11.5px;margin-top:2px}
   .wrap{padding:0 13px 60px}
   .top-in{padding:10px 13px;gap:10px}
   .brand{gap:10px;flex:1 1 auto}
@@ -354,10 +398,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   .brand .t{font-size:16px;max-width:none;line-height:1.25}
   .brand .s{font-size:11.5px;margin-top:2px}
   .scorebox{order:3;width:100%;max-width:none;min-width:0;flex:1 1 100%}
-  nav.tabs{width:100%;padding:0 13px;margin-top:12px;gap:8px}
-  nav.vtabs{width:100%;padding:0 13px;gap:8px}
-  .tab{min-height:46px;padding:11px 17px;font-size:15.5px}
-  .vtab{min-width:44px;height:44px;font-size:16px}
+  nav.tabs{width:100%;padding:0 13px;margin-top:12px;gap:6px}
+  nav.vtabs{width:100%;padding:0 13px;gap:6px}
+  .tab{min-height:46px;min-width:44px;padding:11px 10px;font-size:15.5px}
+  .vtab{min-width:46px;height:46px;font-size:16px}
   .vtab.reshuffle{height:44px;font-size:13.5px}
   .vlabel{font-size:11.5px}
   .card{padding:17px 15px;border-radius:16px;margin-top:14px}
@@ -369,7 +413,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   .taskscore{margin-left:0;width:100%;font-size:14.5px;order:9}
   .item{padding:14px;margin:11px 0;border-radius:12px}
   .sent{font-size:17.5px;line-height:2.2}
-  .ru{font-size:13.5px;margin-left:28px}
+  .ru{font-size:14.5px;line-height:1.55;margin-left:28px}
   .gap{font-size:17px;padding:8px 10px;min-width:6ch;height:44px}
   select.sel{font-size:17px;padding:9px;min-height:44px}
   textarea.ta{font-size:16.5px;min-height:100px;padding:12px 13px}
@@ -387,11 +431,69 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
   .srow{flex-wrap:wrap;gap:9px;font-size:15px}
   .srow .mini{order:3;width:100%}
   .chart{padding:14px;border-radius:12px}
-  .chart-title{font-size:15px}
-  .chart-note{font-size:13px}
+  .chart-title{font-size:15.5px}
+  .chart-note{font-size:13.5px;line-height:1.45}
   .verdict{font-size:15.5px;padding:15px}
   footer{padding:0 13px 26px;font-size:12.5px}
   footer kbd{display:none}
+}
+@media (max-width:400px){
+  .tab{min-width:42px;padding:11px 9px;font-size:15px}
+  nav.tabs{gap:5px}
+  .vtab{min-width:42px;height:44px;font-size:15.5px}
+  nav.vtabs{gap:6px}
+  nav.tabs{margin-top:10px}
+  nav.vtabs{margin-top:8px}
+  .card{margin-top:11px}
+  .brand .t{font-size:14.5px}
+  .eye{width:52px;height:32px}
+}
+/* компактная шапка при скролле — контент не зажа́т */
+@media (max-width:660px){
+  body.scrolled .top-in{padding-top:7px;padding-bottom:7px}
+  body.scrolled .eye{width:40px;height:24px}
+  body.scrolled .brand .t{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  body.scrolled .brand .s{display:none}
+  body.scrolled .scorenum{font-size:13px}
+  body.scrolled .top-in{flex-wrap:nowrap;gap:10px}
+  body.scrolled .brand{flex:1 1 auto;min-width:0;overflow:hidden}
+  body.scrolled .brand>div{min-width:0;overflow:hidden}
+  body.scrolled .t-full{display:none}
+  body.scrolled .t-short{display:inline}
+  body.scrolled .brand .t{white-space:nowrap;display:block;overflow:hidden}
+  body.scrolled .scorebox{order:0;flex:0 0 auto;width:auto;min-width:0;max-width:46%;gap:8px}
+  body.scrolled .barwrap{min-width:40px}
+}
+@media (prefers-reduced-motion: no-preference){
+  .eye,.brand .t,.top-in{transition:width .18s ease,height .18s ease,font-size .18s ease,padding .18s ease}
+}
+/* телефон в горизонтали: тот же облегчённый рендер */
+@media (max-width:345px){
+  nav.tabs{gap:3px;padding-left:10px;padding-right:10px}
+  .tab{min-width:40px;padding:11px 6px;font-size:14.5px}
+  .vtab{min-width:40px;height:42px;font-size:15px}
+  .brand .t{font-size:13.5px}
+  .eye{width:46px;height:29px}
+  .sent{font-size:16.5px}
+  .ru{font-size:14px}
+}
+@media (max-height:520px){
+  .bg i{filter:blur(72px);will-change:auto}
+  .bg .b3,.bg .b4{display:none}
+  .card{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel)}
+  .tab{background:var(--panel)}
+  header.top{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .top-in{flex-wrap:nowrap;padding-top:6px;padding-bottom:6px}
+  .brand .s{display:none}
+  .brand .t{font-size:14px;max-width:210px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .eye{width:46px;height:28px}
+  .scorebox{order:0;flex:1 1 140px;max-width:none;min-width:0}
+  nav.tabs{margin-top:8px}
+  nav.vtabs{margin-top:8px}
+  .card{padding:14px 13px}
+  h2{font-size:18px}
 }
 @media (max-width:400px){
   .brand .t{font-size:14.5px}
@@ -454,7 +556,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
         </svg>
       </span>
       <div>
-        <div class="t">Большой брат следит за твоим прогрессом…</div>
+        <div class="t"><span class="t-full">Большой брат следит за твоим прогрессом…</span><span class="t-short">Тренажёр</span></div>
         <div class="s"><span id="vname">Вариант 1</span> · 6 заданий · по 2 примера</div>
       </div>
     </div>
@@ -1777,7 +1879,8 @@ function paintChart(){
     return;
   }
 
-  const W = 440, H = 124, L = 30, R = 10, T = 12, B = 20;
+  const G = chartGeom(box);
+  const W = G.W, H = G.H, L = G.L, R = G.R, T = G.T, B = G.B;
   const iw = W - L - R, ih = H - T - B;
   const xs = i => L + (hist.length === 1 ? iw / 2 : (i / (hist.length - 1)) * iw);
   const ys = p => T + ih - (p / 100) * ih;
@@ -1902,6 +2005,16 @@ function paintRadar(){
         '</div></div>');
 }
 
+/* геометрия графика считается от реальной ширины блока,
+   чтобы подписи не становились микроскопическими на телефоне */
+function chartGeom(box){
+  const cssW = box.getBoundingClientRect().width || 340;
+  const pad = 2 * (parseFloat(getComputedStyle(box).paddingLeft) || 14);
+  const avail = Math.max(240, Math.round(cssW - pad));
+  const W = Math.min(avail, 460);
+  const H = Math.max(112, Math.min(190, Math.round(W * 0.28)));
+  return { W: W, H: H, L: 32, R: 10, T: 12, B: 22 };
+}
 /* ---------- график всех попыток (не сбрасывается) ---------- */
 function paintAllAttempts(){
   const box = document.getElementById("allBox");
@@ -1916,7 +2029,8 @@ function paintAllAttempts(){
     return;
   }
 
-  const W = 440, H = 124, L = 30, R = 10, T = 12, B = 20;
+  const G = chartGeom(box);
+  const W = G.W, H = G.H, L = G.L, R = G.R, T = G.T, B = G.B;
   const iw = W - L - R, ih = H - T - B;
   const xs = i => L + (i / (all.length - 1)) * iw;
   const ys = p => T + ih - (p / 100) * ih;
@@ -2340,6 +2454,33 @@ document.addEventListener("keydown", function(e){
       }, 3400 + Math.random() * 5600);
     })();
   }
+})();
+
+/* перерисовка графиков при повороте экрана и ресайзе */
+let resizeTimer = 0, lastW = window.innerWidth;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    if(Math.abs(window.innerWidth - lastW) < 2) return;
+    lastW = window.innerWidth;
+    paintSummary();
+  }, 180);
+});
+window.addEventListener("orientationchange", function(){
+  setTimeout(function(){ paintSummary(); }, 260);
+});
+
+/* компактная шапка при скролле (телефон) */
+(function(){
+  let raf = 0, on = false;
+  function upd(){
+    raf = 0;
+    const want = window.scrollY > 48;
+    if(want !== on){ on = want; document.body.classList.toggle("scrolled", want); }
+  }
+  window.addEventListener("scroll", function(){
+    if(!raf) raf = requestAnimationFrame(upd);
+  }, { passive: true });
 })();
 
 /* ---------- boot ---------- */

@@ -1,0 +1,1960 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1118">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Большой брат">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="color-scheme" content="dark light">
+<title>Большой брат следит за твоим прогрессом…</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#0e1118; --panel:#161a24; --panel2:#1c212e; --line:#262d3d;
+  --text:#e6e9f0; --muted:#96a0b6; --accent:#6b8cff; --accent2:#9a6bff;
+  --ok:#37b98b; --warn:#dda63f; --bad:#e26767;
+  --okbg:rgba(55,185,139,.13); --warnbg:rgba(221,166,63,.13); --badbg:rgba(226,103,103,.13);
+  --r:14px;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#f4f6fb; --panel:#ffffff; --panel2:#eef1f8; --line:#dfe4ef;
+    --text:#1a1f2b; --muted:#606a80; --accent:#3b62e0; --accent2:#7448d6;
+    --ok:#0f8a61; --warn:#9a6a00; --bad:#c0392b;
+    --okbg:rgba(15,138,97,.10); --warnbg:rgba(154,106,0,.10); --badbg:rgba(192,57,43,.10);
+  }
+}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px 64px}
+
+/* header */
+header.top{
+  position:sticky; top:0; z-index:20;
+  background:var(--bg);
+  background:color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.top-in{max-width:900px;margin:0 auto;padding:10px 16px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;gap:11px;align-items:center;min-width:0}
+.eye{width:86px;height:52px;flex:0 0 auto;display:block;pointer-events:none;color:var(--accent);overflow:visible}
+.eye svg{display:block;width:100%;height:100%;overflow:visible}
+.eye-white{fill:color-mix(in srgb,var(--text) 7%,transparent)}
+.iris{fill:url(#irisGrad)}
+.pupil{fill:var(--text);opacity:.9}
+.glint{fill:var(--text);opacity:.5}
+.eye-line{stroke:var(--muted);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;opacity:.8}
+.lids .lid{fill:var(--bg)}
+.lid{transform-box:fill-box;transform:scaleY(0)}
+.lid-top{transform-origin:top}
+.lid-bottom{transform-origin:bottom}
+#eyeGaze{transition:transform .17s cubic-bezier(.33,.72,.35,1);will-change:transform}
+@media (prefers-reduced-motion: reduce){#eyeGaze{transition:none}}
+@keyframes eyelid{0%,100%{transform:scaleY(0)}42%,58%{transform:scaleY(1)}}
+.eye.blink .lid{animation:eyelid .34s cubic-bezier(.4,0,.2,1)}
+.brand .t{font-weight:700;font-size:14.5px;line-height:1.15;letter-spacing:-.1px;max-width:280px}
+.brand .s{font-size:11.5px;color:var(--muted);line-height:1.2;margin-top:3px}
+.scorebox{display:flex;align-items:center;gap:10px;min-width:220px;flex:1;max-width:340px}
+.barwrap{flex:1;height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .25s ease}
+.scorenum{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);white-space:nowrap}
+.scorenum b{color:var(--text)}
+
+/* tabs */
+nav.tabs{max-width:900px;margin:14px auto 0;padding:0 16px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  padding:7px 13px;border-radius:10px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;
+  transition:.15s; white-space:nowrap;
+}
+.tab:hover{color:var(--text);border-color:var(--accent)}
+.tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
+.tab.done::after{content:" •";color:var(--ok)}
+.tab.active.done::after{color:#fff}
+
+/* variant switcher */
+nav.vtabs{max-width:900px;margin:10px auto 0;padding:0 16px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.vlabel{font-size:11.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-right:2px}
+.vtab{
+  border:1px solid var(--line);background:transparent;color:var(--muted);
+  min-width:34px;height:32px;padding:0 8px;border-radius:9px;
+  font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:.15s;
+}
+.vtab:hover{color:var(--text);border-color:var(--accent)}
+.vtab.active{background:var(--panel);color:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.vhint{font-size:11.5px;color:var(--muted);margin-left:4px}
+@media (max-width:520px){.vhint{display:none}}
+.vtab.reshuffle{min-width:auto;padding:0 11px;font-size:12.5px;color:var(--accent);border-style:dashed}
+
+/* key words (self-check): показываем только вердикт, сами слова скрыты */
+.kwarn{font-size:12.5px;color:var(--bad);margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--badbg);border:1px solid color-mix(in srgb,var(--bad) 30%,transparent)}
+.kwarn[hidden]{display:none}
+.honesty{font-size:13.5px;color:var(--muted);margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.honesty b{color:var(--text)}
+.honesty .bad{color:var(--bad);font-weight:700}
+.honesty .good{color:var(--ok);font-weight:700}
+
+/* cards */
+section.task{display:none}
+section.task.active{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-top:16px}
+h2{margin:0 0 4px;font-size:19px;letter-spacing:-.2px}
+.lead{margin:0 0 12px;color:var(--muted);font-size:14px}
+
+details.rule{margin:12px 0 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);overflow:hidden}
+details.rule summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:14px;list-style:none;display:flex;align-items:center;gap:8px}
+details.rule summary::-webkit-details-marker{display:none}
+details.rule summary::before{content:"▸";color:var(--accent);transition:.15s;display:inline-block}
+details.rule[open] summary::before{transform:rotate(90deg)}
+.rule-body{padding:0 14px 14px;font-size:14px;color:var(--muted)}
+.rule-body p{margin:6px 0}
+.rule-body b{color:var(--text)}
+.rule-body code{background:var(--panel);border:1px solid var(--line);padding:1px 6px;border-radius:6px;font-size:13px;color:var(--text)}
+
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
+.btn{
+  border:1px solid var(--line);background:var(--panel2);color:var(--text);
+  padding:9px 16px;border-radius:10px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:.15s;
+}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--muted)}
+.btn:active{transform:translateY(1px)}
+.taskscore{font-size:13.5px;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+.taskscore b{color:var(--text)}
+
+/* items */
+.item{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.item.ok{border-left-color:var(--ok)}
+.item.almost{border-left-color:var(--warn)}
+.item.wrong{border-left-color:var(--bad)}
+.row{display:flex;gap:8px;align-items:baseline}
+.n{color:var(--muted);font-size:13px;min-width:18px;font-variant-numeric:tabular-nums}
+.sent{font-size:15.5px;line-height:2.1;flex:1}
+.ru{color:var(--muted);font-size:13px;margin:4px 0 0 26px;font-style:italic}
+.ru::before{content:"« "}
+.ru::after{content:" »"}
+
+.gap{
+  background:var(--panel);border:1px solid var(--line);border-radius:7px;
+  color:var(--text);font:inherit;font-size:15px;padding:3px 7px;width:11ch;min-width:5ch;
+  transition:border-color .15s, background .15s;
+}
+.gap:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%, transparent)}
+.gap.ok{background:var(--okbg);border-color:var(--ok)}
+.gap.almost{background:var(--warnbg);border-color:var(--warn)}
+.gap.wrong{background:var(--badbg);border-color:var(--bad)}
+select.sel{
+  background:var(--panel);border:1px solid var(--line);border-radius:7px;color:var(--text);
+  font:inherit;font-size:14.5px;padding:4px 6px;cursor:pointer;
+}
+select.sel:focus{outline:none;border-color:var(--accent)}
+select.sel.ok{background:var(--okbg);border-color:var(--ok)}
+select.sel.wrong{background:var(--badbg);border-color:var(--bad)}
+
+.fb{font-size:13px;margin:6px 0 0 26px;color:var(--muted)}
+.fb[hidden]{display:none}
+.fb.ok{color:var(--ok)}
+.fb.almost{color:var(--warn)}
+.fb.wrong{color:var(--bad)}
+.why{display:none;font-size:13px;color:var(--muted);margin:6px 0 0 26px;padding-left:10px;border-left:2px solid var(--line)}
+.item.resolved .why{display:block}
+
+/* double-answer layout */
+.pairgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+@media (max-width:620px){.pairgrid{grid-template-columns:1fr}}
+.slot{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.slot .cap{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:5px}
+.slot .cap em{font-style:normal;color:var(--accent);font-weight:700}
+.slot input{
+  width:100%;background:transparent;border:none;border-bottom:2px solid var(--line);
+  border-bottom-color:color-mix(in srgb,var(--accent) 40%,var(--line));
+  color:var(--text);font:inherit;font-size:15px;padding:5px 0 4px;
+}
+.slot input::placeholder{color:var(--muted);opacity:.55}
+.slot input:focus{outline:none;border-bottom-color:var(--accent)}
+.slot input.ok{border-bottom-color:var(--ok);color:var(--ok)}
+.slot input.almost{border-bottom-color:var(--warn)}
+.slot input.wrong{border-bottom-color:var(--bad);color:var(--bad)}
+.slot .fb{margin-left:0}
+
+/* translation items */
+.sub+.sub{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.src{font-size:15.5px;margin-bottom:6px}
+.src b{display:inline-block;min-width:20px;text-align:center;background:rgba(107,140,255,.2);background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text);border:1px solid var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,transparent);border-radius:6px;padding:0 5px;margin-right:7px;font-size:13px;font-weight:700}
+textarea.ta{
+  width:100%;min-height:56px;resize:vertical;background:var(--panel);border:1px solid var(--line);
+  border-radius:9px;color:var(--text);font:inherit;font-size:14.5px;padding:9px 11px;
+}
+textarea.ta:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%, transparent)}
+.ref{display:none;font-size:13.5px;margin-top:8px;padding:8px 11px;border-radius:8px;background:var(--okbg);color:var(--text)}
+.ref b{color:var(--ok);margin-right:4px}
+section.task.revealed .ref{display:block}
+.selfmark{display:flex;gap:8px;margin-top:8px}
+.mk{font:inherit;font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:8px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--muted);transition:.15s}
+.mk[data-mark="yes"]:hover,.mk[data-mark="yes"].active{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.mk[data-mark="no"]:hover,.mk[data-mark="no"].active{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+
+/* summary */
+.bigscore{display:flex;align-items:baseline;gap:10px;margin:6px 0 4px}
+.bigscore .v{font-size:44px;font-weight:800;letter-spacing:-1.5px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.bigscore .of{font-size:16px;color:var(--muted)}
+.srow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.srow:last-child{border-bottom:none}
+.srow .name{flex:1}
+.srow .pts{font-variant-numeric:tabular-nums;color:var(--muted)}
+.srow .pts b{color:var(--text)}
+.mini{width:90px;height:6px;border-radius:99px;background:var(--panel2);overflow:hidden;border:1px solid var(--line)}
+.mini i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0}
+.tag{font-size:11px;padding:1px 7px;border-radius:6px;background:var(--warnbg);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 35%, transparent)}
+.verdict{font-size:15px;margin-top:14px;padding:14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+footer{max-width:900px;margin:28px auto 0;padding:0 16px;color:var(--muted);font-size:12.5px;text-align:center}
+kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11.5px;font-family:inherit}
+@media (max-width:640px){
+  .wrap{padding:0 12px 56px}
+  .top-in{padding:8px 12px;gap:10px}
+  .brand{gap:9px;flex:1 1 auto}
+  .eye{width:62px;height:38px}
+  .brand .t{font-size:13.5px;max-width:none}
+  .brand .s{font-size:11px}
+  .scorebox{order:3;width:100%;max-width:none;min-width:0;flex:1 1 100%}
+  nav.tabs{width:100%;padding:0 12px;margin-top:10px;gap:7px}
+  nav.vtabs{width:100%;padding:0 12px;gap:7px}
+  .tab{min-height:44px;padding:10px 15px;font-size:14.5px}
+  .vtab{min-width:42px;height:42px;font-size:15px}
+  .vtab.reshuffle{height:42px;font-size:13px}
+  .vlabel{font-size:11px}
+  .card{padding:14px 13px;border-radius:12px;margin-top:12px}
+  h2{font-size:17px;line-height:1.3}
+  .lead{font-size:13.5px;line-height:1.5}
+  .actions{gap:7px}
+  .btn{min-height:46px;padding:11px 15px;font-size:15px;flex:1 1 auto;text-align:center}
+  .btn.primary{flex:1 1 100%}
+  .taskscore{margin-left:0;width:100%;font-size:13px;order:9}
+  .item{padding:12px;margin:10px 0;border-radius:10px}
+  .sent{font-size:16px;line-height:2.35}
+  .ru{font-size:12.5px;margin-left:22px}
+  .gap{font-size:16px;padding:7px 9px;min-width:6ch;height:42px}
+  select.sel{font-size:16px;padding:8px;min-height:42px}
+  textarea.ta{font-size:16px;min-height:92px;padding:10px 12px}
+  .slot input{font-size:16px;padding:9px 0 7px}
+  .slot .cap{font-size:11px}
+  .mk{min-height:44px;padding:9px 18px;font-size:14px;flex:1 1 0}
+  .selfmark{gap:8px}
+  details.rule summary{min-height:44px;padding:11px 13px;font-size:14px}
+  .rule-body{font-size:13.5px}
+  .ref{font-size:13px}
+  .kwarn{font-size:12.5px;line-height:1.45}
+  .bigscore .v{font-size:38px}
+  .srow{flex-wrap:wrap;gap:8px;font-size:14px}
+  .srow .mini{order:3;width:100%}
+  footer{padding:0 12px 24px;font-size:12px}
+  footer kbd{display:none}
+}
+@media (max-width:400px){
+  .brand .t{font-size:12.5px}
+  .eye{width:54px;height:33px}
+  .tab{padding:9px 12px;font-size:13.5px;min-height:42px}
+  .vtab{min-width:38px;height:38px;font-size:14px}
+  .sent{font-size:15.5px}
+  .btn{font-size:14.5px}
+}
+@media (display-mode: standalone){
+  .wrap{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+  footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <span class="eye" id="eye" aria-hidden="true">
+        <svg id="eyeSvg" viewBox="0 0 140 84" fill="none">
+          <defs>
+            <clipPath id="eyeClip">
+              <path d="M7 42C29 13 57 6 70 6s41 7 63 36c-22 29-50 36-63 36S29 71 7 42Z"/>
+            </clipPath>
+            <radialGradient id="scleraGrad" cx="50%" cy="42%" r="62%">
+              <stop offset="0" stop-color="currentColor" stop-opacity=".22"/>
+              <stop offset=".72" stop-color="currentColor" stop-opacity=".07"/>
+              <stop offset="1" stop-color="currentColor" stop-opacity=".02"/>
+            </radialGradient>
+            <radialGradient id="irisGrad" cx="40%" cy="34%" r="76%">
+              <stop offset="0" stop-color="currentColor" stop-opacity=".62"/>
+              <stop offset=".5" stop-color="currentColor" stop-opacity=".34"/>
+              <stop offset="1" stop-color="currentColor" stop-opacity=".68"/>
+            </radialGradient>
+            <linearGradient id="lidShade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#05070c" stop-opacity=".55"/>
+              <stop offset=".55" stop-color="#05070c" stop-opacity=".14"/>
+              <stop offset="1" stop-color="#05070c" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M7 42C29 13 57 6 70 6s41 7 63 36c-22 29-50 36-63 36S29 71 7 42Z" fill="url(#scleraGrad)"/>
+          <g clip-path="url(#eyeClip)">
+            <g id="eyeGaze">
+              <circle cx="70" cy="42" r="25.5" fill="url(#irisGrad)" stroke="currentColor" stroke-width="1.8" stroke-opacity=".75"/>
+              <circle cx="70" cy="42" r="25.5" fill="none" stroke="#05070c" stroke-opacity=".28" stroke-width="1.2"/>
+              <circle cx="70" cy="42" r="11.5" fill="#080b11" fill-opacity=".93"/>
+              <circle cx="60.5" cy="32.5" r="4.6" fill="#eef2ff" fill-opacity=".55"/>
+              <circle cx="79" cy="52" r="2.4" fill="#eef2ff" fill-opacity=".16"/>
+            </g>
+            <rect x="0" y="0" width="140" height="36" fill="url(#lidShade)"/>
+            <g class="lids">
+              <rect class="lid lid-top" x="-8" y="-8" width="156" height="92"/>
+              <rect class="lid lid-bottom" x="-8" y="-8" width="156" height="92"/>
+            </g>
+          </g>
+          <path class="eye-line" d="M7 42C29 13 57 6 70 6s41 7 63 36c-22 29-50 36-63 36S29 71 7 42Z"/>
+        </svg>
+      </span>
+      <div>
+        <div class="t">Большой брат следит за твоим прогрессом…</div>
+        <div class="s"><span id="vname">Вариант 1</span> · 6 заданий · по 2 примера</div>
+      </div>
+    </div>
+    <div class="scorebox">
+      <div class="barwrap"><div class="bar" id="bar"></div></div>
+      <div class="scorenum"><b id="earned">0</b> / <span id="total">0</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs"></nav>
+<nav class="vtabs" id="vertabs" aria-label="Выбор варианта"></nav>
+<div class="wrap"><main id="main"></main></div>
+<footer>
+  Подсказка: <kbd>Enter</kbd> — следующее поле. Прогресс сохраняется в браузере.
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* ==DATA-START== */
+const OPTIONS4 = ["much", "many", "a lot of", "little", "few", "a little", "a few"];
+
+const TASKS = [
+/* ---------- 1 ---------- */
+{
+  num: 1,
+  title: "Притяжательный падеж и of",
+  lead: "Переведи фразу двумя способами: в левом поле — конструкция с of, в правом — притяжательный падеж ('s или ').",
+  rule: '<p><b>Притяжательный падеж</b> = владелец + <code>\'s</code> + предмет: <code>my friend\'s room</code>.</p>' +
+        '<p>Если владелец во множественном числе и уже оканчивается на <b>-s</b>, добавляется только апостроф: <code>my friends\' room</code> (комната моих друзей).</p>' +
+        '<p><b>Конструкция с of</b> = предмет + <code>of</code> + владелец: <code>the room of my friend</code>. Чаще нужна с неодушевлёнными: <code>the leg of the table</code>, <code>the capital of Russia</code>.</p>' +
+        '<p>С людьми оба варианта верны, но <code>\'s</code> звучит естественнее: <code>the letters of your economists</code> = <code>your economists\' letters</code>.</p>' +
+        '<p>Артикль <b>the</b> в варианте с of почти всегда нужен: <code>the son of this engineer</code>.</p>',
+  type: "double",
+  items: [
+    { ru: "Комната моего друга.", of: ["the room of my friend"], poss: ["my friend's room"],
+      why: "Один владелец (друг) → 's. В варианте с of нужен артикль the." },
+    { ru: "Комнаты моего друга.", of: ["the rooms of my friend"], poss: ["my friend's rooms"],
+      why: "Множественное число у предмета (rooms), владелец по-прежнему один → my friend's rooms." },
+    { ru: "Комната моих друзей.", of: ["the room of my friends"], poss: ["my friends' room"],
+      why: "Владельцев много и слово друзья оканчивается на -s → только апостроф: my friends' room." },
+    { ru: "Комнаты моих друзей.", of: ["the rooms of my friends"], poss: ["my friends' rooms"],
+      why: "И предметов много, и владельцев много: my friends' rooms." },
+    { ru: "Сын этого инженера.", of: ["the son of this engineer"], poss: ["this engineer's son"],
+      why: "Указательное this остаётся перед владельцем: this engineer's son." },
+    { ru: "Сыновья нашего преподавателя.", of: ["the sons of our teacher"], poss: ["our teacher's sons"],
+      why: "teacher в единственном числе → 's, а не апостроф: our teacher's sons." },
+    { ru: "Диктант этого студента.", of: ["the dictation of this student"], poss: ["this student's dictation"],
+      why: "Одушевлённое лицо → удобнее 's: this student's dictation." },
+    { ru: "Письма ваших экономистов.", of: ["the letters of your economists"], poss: ["your economists' letters"],
+      why: "economists — множественное число на -s → апостроф после s: your economists' letters." },
+    { ru: "Сестра вашей преподавательницы.", of: ["the sister of your teacher"], poss: ["your teacher's sister"],
+      why: "В английском teacher — и «учитель», и «учительница»: your teacher's sister." },
+    { ru: "Письмо Петра Иванова.", of: ["the letter of Peter Ivanov"], poss: ["Peter Ivanov's letter"],
+      why: "Имя и фамилия вместе — 's ставится в конце: Peter Ivanov's letter." }
+  ]
+},
+/* ---------- 2 ---------- */
+{
+  num: 2,
+  title: "Past Simple",
+  lead: "Раскрой скобки и поставь глагол в Past Simple. Пиши только пропущенную часть.",
+  rule: '<p><b>Утверждение:</b> V2 — <code>watched</code>, <code>went</code>.</p>' +
+        '<p><b>Отрицание:</b> <code>did not (didn\'t) + V1</code>: <code>We didn\'t go.</code></p>' +
+        '<p><b>Вопрос:</b> <code>Did + подлежащее + V1?</code>: <code>Did you see him?</code></p>' +
+        '<p>Маркеры: <code>yesterday</code>, <code>last week</code>, <code>ago</code>, <code>in 2019</code>.</p>',
+  type: "gaps",
+  items: [
+    { ru: "Вчера я посмотрел интересный фильм.", en: "I ___ (watch) an interesting film yesterday.",
+      accept: [["watched"]], why: "watch правильный → +ed: watched." },
+    { ru: "Вчера вечером она написала письмо своему другу.", en: "She ___ (write) a letter to her friend yesterday evening.",
+      accept: [["wrote"]], why: "write — неправильный: write → wrote." },
+    { ru: "В прошлый понедельник мы не пошли в школу.", en: "We ___ (not / go) to school last Monday.",
+      accept: [["didn't go", "did not go"]], why: "Отрицание: didn't + начальная форма go (не went!)." },
+    { ru: "Ты видел его вчера?", en: "___ you ___ (see) him yesterday?",
+      accept: [["did"], ["see"]], why: "Вопрос в Past Simple: Did + you + see (V1)." },
+    { ru: "Три года назад они жили в Москве.", en: "They ___ (live) in Moscow three years ago.",
+      accept: [["lived"]], why: "live оканчивается на -e → просто +d: lived." },
+    { ru: "В прошлую субботу мой брат купил новую куртку.", en: "My brother ___ (buy) a new jacket last Saturday.",
+      accept: [["bought"]], why: "buy — неправильный: buy → bought." },
+    { ru: "На уроке учитель задал нам три вопроса.", en: "The teacher ___ (ask) us three questions at the lesson.",
+      accept: [["asked"]], why: "ask правильный → asked." },
+    { ru: "Он не знал ответа.", en: "He ___ (not / know) the answer.",
+      accept: [["didn't know", "did not know"]], why: "didn't + know (V1)." },
+    { ru: "Вчера мы пришли домой поздно.", en: "We ___ (come) home late yesterday.",
+      accept: [["came"]], why: "come — неправильный: come → came." },
+    { ru: "В прошлом году мы были в Лондоне.", en: "Last year we ___ (be) in London.",
+      accept: [["were"]], why: "be в прошедшем времени с we → were." }
+  ]
+},
+/* ---------- 3 ---------- */
+{
+  num: 3,
+  title: "Present Simple / Present Continuous",
+  lead: "Определи время по маркерам и раскрой скобки.",
+  rule: '<p><b>Present Simple</b> — обычное, повторяющееся: <code>usually</code>, <code>every day</code>, <code>often</code>, <code>never</code>. Формула: V1 / V-s, отрицание <code>don\'t/doesn\'t + V1</code>.</p>' +
+        '<p><b>Present Continuous</b> — действие прямо сейчас: <code>now</code>, <code>at the moment</code>, <code>Look!</code>, <code>Listen!</code>. Формула: <code>am/is/are + V-ing</code>.</p>' +
+        '<p>В вопросах вспомогательный глагол идёт первым: <code>Is he reading?</code>, <code>Do you usually have...?</code></p>',
+  type: "gaps",
+  items: [
+    { ru: "Я обычно встаю в семь часов.", en: "I usually ___ (get up) at seven o'clock.",
+      accept: [["get up"]], why: "usually → Present Simple, форма без изменений." },
+    { ru: "Смотри! Кот спит на диване.", en: "Look! The cat ___ (sleep) on the sofa.",
+      accept: [["is sleeping"]], why: "Look! → действие сейчас: is + sleeping." },
+    { ru: "Моя сестра не любит кофе.", en: "My sister ___ (not / like) coffee.",
+      accept: [["doesn't like", "does not like"]], why: "3-е лицо ед. числа, отрицание: doesn't + like." },
+    { ru: "Мы играем в футбол каждое воскресенье.", en: "We ___ (play) football every Sunday.",
+      accept: [["play"]], why: "every Sunday → Present Simple, we play." },
+    { ru: "Он сейчас читает книгу?", en: "___ he ___ (read) a book now?",
+      accept: [["is", "Is"], ["reading"]], why: "now + вопрос: Is he reading?" },
+    { ru: "В данный момент они не смотрят телевизор.", en: "They ___ (not / watch) TV at the moment.",
+      accept: [["aren't watching", "are not watching"]], why: "at the moment → Present Continuous, отрицание aren't watching." },
+    { ru: "Во сколько ты обычно завтракаешь?", en: "What time ___ you usually ___ (have) breakfast?",
+      accept: [["do"], ["have"]], why: "usually + вопрос: do you have." },
+    { ru: "Прямо сейчас она готовит ужин на кухне.", en: "She ___ (cook) dinner in the kitchen right now.",
+      accept: [["is cooking"]], why: "right now → is cooking." },
+    { ru: "Мои родители ходят в кино каждую пятницу.", en: "My parents ___ (go) to the cinema every Friday.",
+      accept: [["go"]], why: "every Friday → Present Simple; parents — множественное число, без -s." },
+    { ru: "Слушай! Кто-то поёт в соседней комнате.", en: "Listen! Somebody ___ (sing) in the next room.",
+      accept: [["is singing"]], why: "Listen! → is singing. Somebody — единственное число." }
+  ]
+},
+/* ---------- 4 ---------- */
+{
+  num: 4,
+  title: "many / much / a lot of / few / little",
+  lead: "Выбери нужное слово из списка. Обращай внимание на подсказку в переводе.",
+  rule: '<p><b>many</b> + исчисляемые во мн. ч. (usually в вопросах и отрицаниях): <code>many apples</code>.</p>' +
+        '<p><b>much</b> + неисчисляемые (тоже чаще в вопросах и отрицаниях): <code>much milk</code>.</p>' +
+        '<p><b>a lot of</b> + и те, и другие, обычно в утверждениях: <code>a lot of books</code>, <code>a lot of homework</code>.</p>' +
+        '<p><b>few</b> + исчисляемые = «мало» (почти нет). <b>a few</b> = «немного, несколько» (но достаточно).</p>' +
+        '<p><b>little</b> + неисчисляемые = «мало» (почти нет). <b>a little</b> = «немного» (но достаточно).</p>' +
+        '<p>Разница только в артикле <b>a</b>: <code>little time</code> — времени почти нет, <code>a little time</code> — немного есть.</p>',
+  type: "choice",
+  items: [
+    { ru: "Сколько яблок в холодильнике?", en: "How ___ apples are there in the fridge?",
+      answer: "many", why: "apples — исчисляемые, вопрос → many." },
+    { ru: "В чашке мало молока.", en: "There isn't ___ milk in the cup.",
+      answer: "much", why: "milk — неисчисляемое, отрицание → much." },
+    { ru: "У нас очень мало времени до урока — всего пять минут.", en: "We have very ___ time before the lesson — only five minutes.",
+      answer: "little", why: "time неисчисляемое, «мало, почти нет» → little." },
+    { ru: "В комнате мало стульев. Нужны ещё два.", en: "There are ___ chairs in the room. We need two more.",
+      answer: "few", why: "chairs исчисляемые, «мало» → few." },
+    { ru: "Можно мне немного сахара в чай?", en: "Can I have ___ sugar in my tea, please?",
+      answer: "a little", why: "sugar неисчисляемое, «немного» → a little." },
+    { ru: "Сегодня у меня много домашней работы.", en: "I've got ___ homework today.",
+      answer: "a lot of", why: "homework неисчисляемое, утверждение → a lot of." },
+    { ru: "Сегодня в парке мало людей.", en: "There aren't ___ people in the park today.",
+      answer: "many", why: "people исчисляемое, отрицание → many." },
+    { ru: "Сколько денег тебе нужно на поездку?", en: "How ___ money do you need for the trip?",
+      answer: "much", why: "money неисчисляемое, вопрос → much." },
+    { ru: "Мне нужно немного соли для супа — всего щепотка.", en: "I need ___ salt for the soup — just a pinch.",
+      answer: "a little", why: "salt неисчисляемое, «немного» → a little." },
+    { ru: "У нас в бутылке мало воды — всего один стакан.", en: "We have ___ water in the bottle — only one glass.",
+      answer: "little", why: "water неисчисляемое, «мало» → little." },
+    { ru: "Много ли яиц в холодильнике?", en: "Are there ___ eggs in the fridge?",
+      answer: "many", why: "eggs исчисляемые, вопрос → many." },
+    { ru: "У неё здесь мало друзей, поэтому она часто одна.", en: "She has ___ friends here, so she is often alone.",
+      answer: "few", why: "friends исчисляемые, «мало» → few." }
+  ]
+},
+/* ---------- 5 ---------- */
+{
+  num: 5,
+  title: "Past Simple / Present Simple / Present Continuous",
+  lead: "Смешанное задание: определи время по маркерам и раскрой скобки.",
+  rule: '<p><b>Past Simple</b> — yesterday, last week, ago: V2 / didn\'t + V1 / Did ... V1?</p>' +
+        '<p><b>Present Simple</b> — usually, every day, often: V1 / V-s / don\'t, doesn\'t + V1 / Do, Does ... V1?</p>' +
+        '<p><b>Present Continuous</b> — now, Look!, Listen!, at the moment: am/is/are + V-ing.</p>' +
+        '<p>Смотри не только на слово в скобках, но и на <b>маркер времени</b> в самом предложении.</p>',
+  type: "gaps",
+  items: [
+    { ru: "Мой отец работает на заводе. Он встаёт в шесть каждое утро.",
+      en: "My father ___ (work) at a factory. He ___ (get up) at six every morning.",
+      accept: [["works"], ["gets up"]], why: "every morning → Present Simple; father/he → +s." },
+    { ru: "Вчера мы ходили в парк и играли в футбол.",
+      en: "Yesterday we ___ (go) to the park and ___ (play) football.",
+      accept: [["went"], ["played"]], why: "Yesterday → Past Simple: go → went, play → played." },
+    { ru: "Смотри! На улице идёт дождь.", en: "Look! It ___ (rain) outside.",
+      accept: [["is raining"]], why: "Look! → Present Continuous: is raining." },
+    { ru: "На прошлой неделе я не видел бабушку.", en: "I ___ (not / see) my grandmother last week.",
+      accept: [["didn't see", "did not see"]], why: "last week → didn't + see." },
+    { ru: "Обычно утром она пьёт чай, но сегодня пьёт кофе.",
+      en: "She usually ___ (drink) tea in the morning, but today she ___ (drink) coffee.",
+      accept: [["drinks"], ["is drinking"]], why: "usually → drinks; today (в данный момент) → is drinking." },
+    { ru: "Что ты сейчас делаешь?", en: "What ___ you ___ (do) now?",
+      accept: [["are"], ["doing"]], why: "now → Present Continuous: What are you doing?" },
+    { ru: "Каждое лето они навещают бабушку и дедушку.", en: "They ___ (visit) their grandparents every summer.",
+      accept: [["visit"]], why: "every summer → Present Simple, they visit." },
+    { ru: "Вчера он не сделал домашнюю работу.", en: "He ___ (not / do) his homework yesterday.",
+      accept: [["didn't do", "did not do"]], why: "yesterday, отрицание → didn't + do." },
+    { ru: "Почему ты смеёшься? — Я смотрю смешное видео.",
+      en: "Why ___ you ___ (laugh)? — I ___ (watch) a funny video.",
+      accept: [["are"], ["laughing"], ["am watching"]], why: "Действие сейчас: are you laughing; I am watching." },
+    { ru: "В прошлое воскресенье мы были в кино. Фильм был очень интересный.",
+      en: "We ___ (be) at the cinema last Sunday. The film ___ (be) very interesting.",
+      accept: [["were"], ["was"]], why: "be в Past Simple: we were, the film was." }
+  ]
+},
+/* ---------- 6 ---------- */
+{
+  num: 6,
+  title: "Перевод с английского",
+  lead: "Переведи предложения на русский, потом открой эталон и честно отметь себя кнопками «Верно» / «Не совсем».",
+  rule: '<p>Переводи по смыслу, а не слово в слово. Смотри на время глагола: <code>is cooking</code> — «готовит (сейчас)», <code>cooked</code> — «готовил / приготовил».</p>' +
+        '<p><code>\'s</code> в переводе часто превращается в «родительный падеж»: <code>my sister\'s bag</code> — «сумка моей сестры».</p>' +
+        '<p><code>There is / There are</code> — «есть, находится»: <code>There are a lot of books on the shelf</code> — «на полке много книг».</p>',
+  type: "translate",
+  items: [
+    { sentences: [
+      { en: "My friend's flat is on the fifth floor.", ru: "Квартира моего друга на пятом этаже." },
+      { en: "There are a lot of books on the shelf.", ru: "На полке много книг." }
+    ]},
+    { sentences: [
+      { en: "Yesterday I went to the shop and bought some bread and milk.", ru: "Вчера я сходил в магазин и купил хлеба и молока." },
+      { en: "My mother is cooking dinner in the kitchen now.", ru: "Сейчас моя мама готовит ужин на кухне." }
+    ]},
+    { sentences: [
+      { en: "Whose bag is this? — It's my sister's bag.", ru: "Чья это сумка? — Это сумка моей сестры." },
+      { en: "How many students are there in your class?", ru: "Сколько учеников в твоём классе?" }
+    ]},
+    { sentences: [
+      { en: "We don't have much time, so let's hurry.", ru: "У нас мало времени, поэтому давай поспешим." },
+      { en: "He usually gets up at seven o'clock.", ru: "Обычно он встаёт в семь часов." }
+    ]},
+    { sentences: [
+      { en: "Look! The children are playing in the yard.", ru: "Смотри! Дети играют во дворе." },
+      { en: "Last summer we were at the sea.", ru: "Прошлым летом мы были на море." }
+    ]},
+    { sentences: [
+      { en: "My parents' room is very big and light.", ru: "Комната моих родителей очень большая и светлая." },
+      { en: "She doesn't like coffee, she likes tea.", ru: "Она не любит кофе, она любит чай." }
+    ]},
+    { sentences: [
+      { en: "There is little milk in the fridge.", ru: "В холодильнике мало молока." },
+      { en: "What are you doing now?", ru: "Что ты сейчас делаешь?" }
+    ]},
+    { sentences: [
+      { en: "Peter's sister works at school.", ru: "Сестра Петра работает в школе." },
+      { en: "I didn't see him yesterday.", ru: "Вчера я его не видел." }
+    ]}
+  ]
+}
+];
+/* ---------- вариант 2 ---------- */
+const TASKS_V2 = [
+{
+  num: 1,
+  title: "Притяжательный падеж и of",
+  lead: "Переведи фразу двумя способами: в левом поле — конструкция с of, в правом — притяжательный падеж ('s или ').",
+  rule: '<p><b>Притяжательный падеж</b> = владелец + <code>\'s</code> + предмет: <code>my brother\'s book</code>.</p>' +
+        '<p>Владелец во множественном числе на <b>-s</b> → только апостроф: <code>my brothers\' book</code>.</p>' +
+        '<p><b>of</b> = предмет + <code>of</code> + владелец: <code>the book of my brother</code>. Не забывай артикль <b>the</b>.</p>' +
+        '<p>С несколькими владельцами артикль всё равно один: <code>the work of your parents</code>.</p>',
+  type: "double",
+  items: [
+    { ru: "Книга моего брата.", of: ["the book of my brother"], poss: ["my brother's book"],
+      why: "Один владелец → 's. В варианте с of нужен артикль the." },
+    { ru: "Книги моего брата.", of: ["the books of my brother"], poss: ["my brother's books"],
+      why: "Предметов несколько, владелец один → my brother's books." },
+    { ru: "Книга моих братьев.", of: ["the book of my brothers"], poss: ["my brothers' book"],
+      why: "brothers оканчивается на -s → только апостроф: my brothers' book." },
+    { ru: "Книги моих братьев.", of: ["the books of my brothers"], poss: ["my brothers' books"],
+      why: "И предметов много, и владельцев много: my brothers' books." },
+    { ru: "Дочь этого врача.", of: ["the daughter of this doctor"], poss: ["this doctor's daughter"],
+      why: "Указательное this остаётся перед владельцем: this doctor's daughter." },
+    { ru: "Дети нашей учительницы.", of: ["the children of our teacher"], poss: ["our teacher's children"],
+      why: "children — множественное число предмета, а владелец один → teacher's." },
+    { ru: "Сочинение этого школьника.", of: ["the composition of this schoolboy"], poss: ["this schoolboy's composition"],
+      why: "Одушевлённое лицо → 's: this schoolboy's composition." },
+    { ru: "Работа ваших родителей.", of: ["the work of your parents"], poss: ["your parents' work"],
+      why: "parents на -s → апостроф после s: your parents' work. work — неисчисляемое, без артикля a." },
+    { ru: "Муж моей сестры.", of: ["the husband of my sister"], poss: ["my sister's husband"],
+      why: "Одна сестра → my sister's husband." },
+    { ru: "Телефон Анны Петровой.", of: ["the phone of Anna Petrova"], poss: ["Anna Petrova's phone"],
+      why: "Имя и фамилия вместе — 's в конце: Anna Petrova's phone." }
+  ]
+},
+{
+  num: 2,
+  title: "Past Simple",
+  lead: "Раскрой скобки и поставь глагол в Past Simple. Пиши только пропущенную часть.",
+  rule: '<p><b>Утверждение:</b> V2 — <code>watched</code>, <code>brought</code>.</p>' +
+        '<p><b>Отрицание:</b> <code>did not (didn\'t) + V1</code>: <code>She didn\'t know.</code></p>' +
+        '<p><b>Вопрос:</b> <code>Did + подлежащее + V1?</code>: <code>Did you do it?</code></p>' +
+        '<p><code>be</code> в прошедшем времени: <code>was</code> (I, he, she, it), <code>were</code> (we, you, they).</p>',
+  type: "gaps",
+  items: [
+    { ru: "Вчера мы посмотрели новый фильм.", en: "We ___ (watch) a new film yesterday.",
+      accept: [["watched"]], why: "watch правильный → +ed: watched." },
+    { ru: "Она помогла маме на кухне.", en: "She ___ (help) her mother in the kitchen.",
+      accept: [["helped"]], why: "help правильный → helped." },
+    { ru: "В прошлое воскресенье он не пошёл в школу.", en: "He ___ (not / go) to school last Sunday.",
+      accept: [["didn't go", "did not go"]], why: "Отрицание: didn't + go (не went)." },
+    { ru: "Ты сделал домашнюю работу?", en: "___ you ___ (do) your homework?",
+      accept: [["did"], ["do"]], why: "Вопрос: Did + you + do." },
+    { ru: "В прошлом году они жили в деревне.", en: "They ___ (live) in the country last year.",
+      accept: [["lived"]], why: "live + d = lived." },
+    { ru: "Он принёс мне книгу.", en: "He ___ (bring) me a book.",
+      accept: [["brought"]], why: "bring — неправильный: bring → brought." },
+    { ru: "Мы встретили их на улице.", en: "We ___ (meet) them in the street.",
+      accept: [["met"]], why: "meet — неправильный: meet → met." },
+    { ru: "Она не знала моего брата.", en: "She ___ (not / know) my brother.",
+      accept: [["didn't know", "did not know"]], why: "didn't + know (V1)." },
+    { ru: "Вчера было холодно.", en: "It ___ (be) cold yesterday.",
+      accept: [["was"]], why: "be в Past Simple для it → was." },
+    { ru: "Дети пришли домой поздно.", en: "The children ___ (come) home late.",
+      accept: [["came"]], why: "come — неправильный: come → came." }
+  ]
+},
+{
+  num: 3,
+  title: "Present Simple / Present Continuous",
+  lead: "Определи время по маркерам и раскрой скобки.",
+  rule: '<p><b>Present Simple</b> — обычно, каждый день: <code>usually</code>, <code>every Saturday</code>, <code>often</code>. Формула: V1 / V-s.</p>' +
+        '<p><b>Present Continuous</b> — сейчас: <code>now</code>, <code>right now</code>, <code>Look!</code>, <code>Listen!</code>. Формула: <code>am/is/are + V-ing</code>.</p>' +
+        '<p>Он / она / оно → глагол с <b>-s</b>: <code>he gets up</code>, <code>she likes</code>.</p>' +
+        '<p>Отрицания: <code>don\'t / doesn\'t + V1</code>, <code>am not / isn\'t / aren\'t + V-ing</code>.</p>',
+  type: "gaps",
+  items: [
+    { ru: "Мой брат обычно встаёт в семь часов.", en: "My brother usually ___ (get up) at seven o'clock.",
+      accept: [["gets up"]], why: "usually → Present Simple; brother → +s: gets up." },
+    { ru: "Сейчас он завтракает на кухне.", en: "He ___ (have) breakfast in the kitchen now.",
+      accept: [["is having"]], why: "now → Present Continuous: is having." },
+    { ru: "Мы не смотрим телевизор вечером.", en: "We ___ (not / watch) TV in the evening.",
+      accept: [["don't watch", "do not watch"]], why: "we → don't + watch." },
+    { ru: "Ты часто помогаешь маме?", en: "___ you often ___ (help) your mother?",
+      accept: [["do"], ["help"]], why: "Вопрос в Present Simple: Do you help...?" },
+    { ru: "Что она сейчас читает?", en: "What ___ she ___ (read) now?",
+      accept: [["is"], ["reading"]], why: "now + she → is she reading." },
+    { ru: "Они играют в шахматы каждую субботу.", en: "They ___ (play) chess every Saturday.",
+      accept: [["play"]], why: "every Saturday → Present Simple; they play без -s." },
+    { ru: "Слушай! Кто-то стучит в дверь.", en: "Listen! Somebody ___ (knock) at the door.",
+      accept: [["is knocking"]], why: "Listen! → is knocking. Somebody — единственное число." },
+    { ru: "Мой папа не любит рыбу.", en: "My father ___ (not / like) fish.",
+      accept: [["doesn't like", "does not like"]], why: "father → doesn't + like." },
+    { ru: "Прямо сейчас мы делаем домашнюю работу.", en: "We ___ (do) our homework right now.",
+      accept: [["are doing"]], why: "right now → are doing." },
+    { ru: "Где твоя сестра? — Она гуляет в парке.", en: "Where is your sister? — She ___ (walk) in the park.",
+      accept: [["is walking"]], why: "Действие идёт сейчас → is walking." }
+  ]
+},
+{
+  num: 4,
+  title: "many / much / a lot of / few / little",
+  lead: "Выбери нужное слово из списка. Обращай внимание на подсказку в переводе.",
+  rule: '<p><b>many</b> + исчисляемые во мн. ч. (вопросы, отрицания): <code>many pupils</code>.</p>' +
+        '<p><b>much</b> + неисчисляемые (вопросы, отрицания): <code>much sugar</code>.</p>' +
+        '<p><b>a lot of</b> + любые, обычно в утверждениях: <code>a lot of books</code>.</p>' +
+        '<p><b>few</b> + исчисляемые = «мало»; <b>a few</b> = «немного, несколько».</p>' +
+        '<p><b>little</b> + неисчисляемые = «мало»; <b>a little</b> = «немного».</p>',
+  type: "choice",
+  items: [
+    { ru: "Сколько сахара ты кладёшь в чай?", en: "How ___ sugar do you take in your tea?",
+      answer: "much", why: "sugar неисчисляемое, вопрос → much." },
+    { ru: "В нашей библиотеке много интересных книг.", en: "There are ___ interesting books in our library.",
+      answer: "a lot of", why: "books исчисляемые, утверждение → a lot of." },
+    { ru: "Дома очень мало хлеба.", en: "There is very ___ bread at home.",
+      answer: "little", why: "bread неисчисляемое, «мало» → little." },
+    { ru: "В классе мало учеников — всего пять.", en: "There are ___ pupils in the class — only five.",
+      answer: "few", why: "pupils исчисляемые, «мало» → few." },
+    { ru: "Можно мне немного молока?", en: "Can I have ___ milk, please?",
+      answer: "a little", why: "milk неисчисляемое, «немного» → a little." },
+    { ru: "Сколько учеников в твоей школе?", en: "How ___ pupils are there in your school?",
+      answer: "many", why: "pupils исчисляемые, вопрос → many." },
+    { ru: "У нас есть немного яблок — хватит на пирог.", en: "We have ___ apples — enough for a pie.",
+      answer: "a few", why: "apples исчисляемые, «немного, но достаточно» → a few." },
+    { ru: "У меня сегодня мало свободного времени.", en: "I don't have ___ free time today.",
+      answer: "much", why: "time неисчисляемое, отрицание → much." },
+    { ru: "Сегодня на улице мало машин.", en: "There aren't ___ cars in the street today.",
+      answer: "many", why: "cars исчисляемые, отрицание → many." },
+    { ru: "У меня много друзей в Москве.", en: "I have ___ friends in Moscow.",
+      answer: "a lot of", why: "friends исчисляемые, утверждение → a lot of." },
+    { ru: "У неё очень мало денег, она не может купить билет.", en: "She has very ___ money, she can't buy a ticket.",
+      answer: "little", why: "money неисчисляемое, «мало» → little." },
+    { ru: "У него сегодня много работы, поэтому он занят.", en: "He has ___ work today, so he is busy.",
+      answer: "a lot of", why: "work неисчисляемое, утверждение → a lot of." }
+  ]
+},
+{
+  num: 5,
+  title: "Past Simple / Present Simple / Present Continuous",
+  lead: "Смешанное задание: определи время по маркерам и раскрой скобки.",
+  rule: '<p><b>Past Simple</b> — yesterday, last week, ago: V2 / didn\'t + V1 / Did ... V1?</p>' +
+        '<p><b>Present Simple</b> — usually, every day, often: V1 / V-s.</p>' +
+        '<p><b>Present Continuous</b> — now, Look!, at the moment: am/is/are + V-ing.</p>' +
+        '<p>Смотри на маркер времени, а не только на глагол в скобках.</p>',
+  type: "gaps",
+  items: [
+    { ru: "Мой брат обычно играет в компьютерные игры вечером.", en: "My brother usually ___ (play) computer games in the evening.",
+      accept: [["plays"]], why: "usually → Present Simple; brother → plays." },
+    { ru: "Вчера я сходил в магазин.", en: "Yesterday I ___ (go) to the shop.",
+      accept: [["went"]], why: "Yesterday → go → went." },
+    { ru: "Сейчас моя сестра читает книгу в своей комнате.", en: "My sister ___ (read) a book in her room now.",
+      accept: [["is reading"]], why: "now → is reading." },
+    { ru: "В прошлую пятницу они не пошли в кино.", en: "They ___ (not / go) to the cinema last Friday.",
+      accept: [["didn't go", "did not go"]], why: "last Friday → didn't + go." },
+    { ru: "Обычно мы ужинаем в семь часов.", en: "We usually ___ (have) dinner at seven o'clock.",
+      accept: [["have"]], why: "usually → Present Simple; we have." },
+    { ru: "Ты видел его вчера?", en: "___ you ___ (see) him yesterday?",
+      accept: [["did"], ["see"]], why: "Did + you + see." },
+    { ru: "Смотри! Кот спит на столе.", en: "Look! The cat ___ (sleep) on the table.",
+      accept: [["is sleeping"]], why: "Look! → is sleeping." },
+    { ru: "Мои родители живут в этом доме.", en: "My parents ___ (live) in this house.",
+      accept: [["live"]], why: "parents — множественное число → live без -s." },
+    { ru: "Вчера было холодно, и мы не гуляли.", en: "Yesterday it ___ (be) cold, and we ___ (not / walk).",
+      accept: [["was"], ["didn't walk", "did not walk"]], why: "it was; didn't + walk." },
+    { ru: "Что ты сейчас делаешь? — Я пишу письмо.", en: "What ___ you ___ (do) now? — I ___ (write) a letter.",
+      accept: [["are"], ["doing"], ["am writing"]], why: "now: are you doing; I am writing." }
+  ]
+},
+{
+  num: 6,
+  title: "Перевод с английского",
+  lead: "Переведи предложения на русский, потом открой эталон и честно отметь себя кнопками «Верно» / «Не совсем».",
+  rule: '<p>Переводи по смыслу. <code>is cooking</code> — «готовит (сейчас)», <code>cooked</code> — «готовил».</p>' +
+        '<p>Притяжательный падеж в переводе — родительный: <code>my brother\'s car</code> — «машина моего брата».</p>' +
+        '<p><code>There is / There are</code> — «есть, находится».</p>',
+  type: "translate",
+  items: [
+    { sentences: [
+      { en: "My brother's car is in the yard.", ru: "Машина моего брата во дворе." },
+      { en: "There are a lot of people in the street.", ru: "На улице много людей." }
+    ]},
+    { sentences: [
+      { en: "Yesterday she bought a new dress.", ru: "Вчера она купила новое платье." },
+      { en: "My father is reading a newspaper now.", ru: "Сейчас мой отец читает газету." }
+    ]},
+    { sentences: [
+      { en: "Whose pen is this? — It's my brother's pen.", ru: "Чья это ручка? — Это ручка моего брата." },
+      { en: "How much water is there in the bottle?", ru: "Сколько воды в бутылке?" }
+    ]},
+    { sentences: [
+      { en: "We have very little time.", ru: "У нас очень мало времени." },
+      { en: "He usually goes to school by bus.", ru: "Обычно он ездит в школу на автобусе." }
+    ]},
+    { sentences: [
+      { en: "Look! The cat is sleeping on the chair.", ru: "Смотри! Кот спит на стуле." },
+      { en: "Last winter we were in the village.", ru: "Прошлой зимой мы были в деревне." }
+    ]},
+    { sentences: [
+      { en: "My grandparents' house is very old.", ru: "Дом моих дедушки и бабушки очень старый." },
+      { en: "She doesn't like fish, she likes meat.", ru: "Она не любит рыбу, она любит мясо." }
+    ]},
+    { sentences: [
+      { en: "There are few books on the shelf.", ru: "На полке мало книг." },
+      { en: "What is she doing now?", ru: "Что она сейчас делает?" }
+    ]},
+    { sentences: [
+      { en: "My sister's friends study at the university.", ru: "Друзья моей сестры учатся в университете." },
+      { en: "We didn't go to the park yesterday.", ru: "Вчера мы не ходили в парк." }
+    ]}
+  ]
+}
+];
+
+/* ---------- вариант 3 ---------- */
+const TASKS_V3 = [
+{
+  num: 1,
+  title: "Притяжательный падеж и of",
+  lead: "Переведи фразу двумя способами: в левом поле — конструкция с of, в правом — притяжательный падеж ('s или ').",
+  rule: '<p><b>Притяжательный падеж</b> = владелец + <code>\'s</code> + предмет: <code>my friend\'s flat</code>.</p>' +
+        '<p>Множественное число на <b>-s</b> → только апостроф: <code>my friends\' flat</code>.</p>' +
+        '<p><b>of</b> = предмет + <code>of</code> + владелец: <code>the flat of my friend</code>.</p>' +
+        '<p>Сравни: <code>the flat of my friends</code> — квартира (одна) у нескольких друзей.</p>',
+  type: "double",
+  items: [
+    { ru: "Квартира моего друга.", of: ["the flat of my friend"], poss: ["my friend's flat"],
+      why: "Один владелец → 's; в варианте с of нужен the." },
+    { ru: "Квартиры моего друга.", of: ["the flats of my friend"], poss: ["my friend's flats"],
+      why: "Предметов много, владелец один → my friend's flats." },
+    { ru: "Квартира моих друзей.", of: ["the flat of my friends"], poss: ["my friends' flat"],
+      why: "friends на -s → только апостроф: my friends' flat." },
+    { ru: "Квартиры моих друзей.", of: ["the flats of my friends"], poss: ["my friends' flats"],
+      why: "И предметов много, и владельцев много: my friends' flats." },
+    { ru: "Машина этого инженера.", of: ["the car of this engineer"], poss: ["this engineer's car"],
+      why: "this остаётся перед владельцем: this engineer's car." },
+    { ru: "Книги нашей учительницы.", of: ["the books of our teacher"], poss: ["our teacher's books"],
+      why: "Владелец один → teacher's, хотя книг несколько." },
+    { ru: "Ручка этого студента.", of: ["the pen of this student"], poss: ["this student's pen"],
+      why: "Одушевлённое лицо → 's: this student's pen." },
+    { ru: "Ответы ваших учеников.", of: ["the answers of your pupils"], poss: ["your pupils' answers"],
+      why: "pupils на -s → апостроф: your pupils' answers." },
+    { ru: "Муж вашей сестры.", of: ["the husband of your sister"], poss: ["your sister's husband"],
+      why: "Одна сестра → your sister's husband." },
+    { ru: "Сумка Марии Ивановой.", of: ["the bag of Maria Ivanova"], poss: ["Maria Ivanova's bag"],
+      why: "Имя и фамилия — 's в конце: Maria Ivanova's bag." }
+  ]
+},
+{
+  num: 2,
+  title: "Past Simple",
+  lead: "Раскрой скобки и поставь глагол в Past Simple. Пиши только пропущенную часть.",
+  rule: '<p><b>Утверждение:</b> V2 — <code>wrote</code>, <code>brought</code>.</p>' +
+        '<p><b>Отрицание:</b> <code>did not (didn\'t) + V1</code>.</p>' +
+        '<p><b>Вопрос:</b> <code>Did + подлежащее + V1?</code></p>' +
+        '<p><code>be</code>: <code>was</code> / <code>were</code> — <code>It was warm</code>, <code>We were at home</code>.</p>',
+  type: "gaps",
+  items: [
+    { ru: "Вчера она написала письмо.", en: "She ___ (write) a letter yesterday.",
+      accept: [["wrote"]], why: "write — неправильный: write → wrote." },
+    { ru: "Вчера вечером мы посмотрели интересный фильм.", en: "We ___ (see) an interesting film yesterday evening.",
+      accept: [["saw"]], why: "see — неправильный: see → saw." },
+    { ru: "Мы не пошли в кино вчера.", en: "We ___ (not / go) to the cinema yesterday.",
+      accept: [["didn't go", "did not go"]], why: "didn't + go, не went." },
+    { ru: "Он помог тебе?", en: "___ he ___ (help) you?",
+      accept: [["did"], ["help"]], why: "Did + he + help." },
+    { ru: "В прошлом году мы жили в деревне.", en: "We ___ (live) in the country last year.",
+      accept: [["lived"]], why: "live + d = lived." },
+    { ru: "Она принесла мне книгу.", en: "She ___ (bring) me a book.",
+      accept: [["brought"]], why: "bring → brought." },
+    { ru: "Я не знал этого человека.", en: "I ___ (not / know) this man.",
+      accept: [["didn't know", "did not know"]], why: "didn't + know." },
+    { ru: "Вчера было тепло.", en: "It ___ (be) warm yesterday.",
+      accept: [["was"]], why: "it → was." },
+    { ru: "Он нашёл свою сумку.", en: "He ___ (find) his bag.",
+      accept: [["found"]], why: "find → found." },
+    { ru: "Она не сделала домашнюю работу.", en: "She ___ (not / do) her homework.",
+      accept: [["didn't do", "did not do"]], why: "didn't + do." }
+  ]
+},
+{
+  num: 3,
+  title: "Present Simple / Present Continuous",
+  lead: "Определи время по маркерам и раскрой скобки.",
+  rule: '<p><b>Present Simple</b> — <code>usually</code>, <code>every day</code>, <code>never</code>. Формула: V1 / V-s.</p>' +
+        '<p><b>Present Continuous</b> — <code>now</code>, <code>Look!</code>, <code>right now</code>. Формула: <code>am/is/are + V-ing</code>.</p>' +
+        '<p>Вопрос: <code>Do/Does ... V1?</code> или <code>Is/Are ... V-ing?</code></p>' +
+        '<p>Глагол <code>be</code> в Present Simple: <code>am / is / are</code> — <code>She is never late.</code></p>',
+  type: "gaps",
+  items: [
+    { ru: "Я обычно завтракаю в семь часов.", en: "I usually ___ (have) breakfast at seven o'clock.",
+      accept: [["have"]], why: "usually → Present Simple; I have." },
+    { ru: "Сейчас мой брат делает уроки.", en: "My brother ___ (do) his homework now.",
+      accept: [["is doing"]], why: "now → is doing." },
+    { ru: "Мы не играем в теннис.", en: "We ___ (not / play) tennis.",
+      accept: [["don't play", "do not play"]], why: "we → don't + play." },
+    { ru: "Ты читаешь книги каждый день?", en: "___ you ___ (read) books every day?",
+      accept: [["do"], ["read"]], why: "Do you read...? — Present Simple." },
+    { ru: "Что они сейчас смотрят?", en: "What ___ they ___ (watch) now?",
+      accept: [["are"], ["watching"]], why: "now → are they watching." },
+    { ru: "Мой папа работает в банке.", en: "My father ___ (work) in a bank.",
+      accept: [["works"]], why: "father → works." },
+    { ru: "Смотри! Дети играют в футбол.", en: "Look! The children ___ (play) football.",
+      accept: [["are playing"]], why: "Look! + children (мн. ч.) → are playing." },
+    { ru: "Она никогда не опаздывает.", en: "She ___ (be) never late.",
+      accept: [["is"]], why: "never → Present Simple; be для she → is." },
+    { ru: "Почему ты плачешь?", en: "Why ___ you ___ (cry)?",
+      accept: [["are"], ["crying"]], why: "Действие сейчас → are you crying." },
+    { ru: "Мы ходим в кино каждую пятницу.", en: "We ___ (go) to the cinema every Friday.",
+      accept: [["go"]], why: "every Friday → Present Simple; we go." }
+  ]
+},
+{
+  num: 4,
+  title: "many / much / a lot of / few / little",
+  lead: "Выбери нужное слово из списка. Обращай внимание на подсказку в переводе.",
+  rule: '<p><b>many</b> + исчисляемые во мн. ч.: <code>many lessons</code>.</p>' +
+        '<p><b>much</b> + неисчисляемые: <code>much money</code>.</p>' +
+        '<p><b>a lot of</b> + любые, обычно в утверждениях.</p>' +
+        '<p><b>few / a few</b> — исчисляемые; <b>little / a little</b> — неисчисляемые. Артикль <b>a</b> меняет смысл: «мало» → «немного».</p>',
+  type: "choice",
+  items: [
+    { ru: "Сколько денег тебе нужно?", en: "How ___ money do you need?",
+      answer: "much", why: "money неисчисляемое, вопрос → much." },
+    { ru: "В комнате много стульев.", en: "There are ___ chairs in the room.",
+      answer: "a lot of", why: "chairs исчисляемые, утверждение → a lot of." },
+    { ru: "У меня сегодня очень мало времени.", en: "I have very ___ time today.",
+      answer: "little", why: "time неисчисляемое, «мало» → little." },
+    { ru: "На концерте было мало людей — всего десять.", en: "There were ___ people at the concert — only ten.",
+      answer: "few", why: "people исчисляемое, «мало» → few." },
+    { ru: "Можно мне немного воды?", en: "Can I have ___ water, please?",
+      answer: "a little", why: "water неисчисляемое, «немного» → a little." },
+    { ru: "Сколько уроков у тебя сегодня?", en: "How ___ lessons do you have today?",
+      answer: "many", why: "lessons исчисляемые, вопрос → many." },
+    { ru: "У нас есть немного яблок — давай испечём пирог.", en: "We have ___ apples — let's make a pie.",
+      answer: "a few", why: "apples исчисляемые, «немного, но достаточно» → a few." },
+    { ru: "В холодильнике мало молока.", en: "There isn't ___ milk in the fridge.",
+      answer: "much", why: "milk неисчисляемое, отрицание → much." },
+    { ru: "У меня здесь мало друзей.", en: "I don't have ___ friends here.",
+      answer: "many", why: "friends исчисляемые, отрицание → many." },
+    { ru: "У неё сегодня много работы.", en: "She has ___ work today.",
+      answer: "a lot of", why: "work неисчисляемое, утверждение → a lot of." },
+    { ru: "Он зарабатывает очень мало денег.", en: "He earns very ___ money.",
+      answer: "little", why: "money неисчисляемое, «мало» → little." },
+    { ru: "Сколько хлеба нам нужно?", en: "How ___ bread do we need?",
+      answer: "much", why: "bread неисчисляемое, вопрос → much." }
+  ]
+},
+{
+  num: 5,
+  title: "Past Simple / Present Simple / Present Continuous",
+  lead: "Смешанное задание: определи время по маркерам и раскрой скобки.",
+  rule: '<p><b>Past Simple</b> — yesterday, last week, ago.</p>' +
+        '<p><b>Present Simple</b> — usually, every morning, often.</p>' +
+        '<p><b>Present Continuous</b> — now, Look!, at the moment.</p>' +
+        '<p>Если маркера нет, смотри на смысл: «вчера» → Past, «каждое утро» → Present Simple, «прямо сейчас» → Continuous.</p>',
+  type: "gaps",
+  items: [
+    { ru: "Мой друг хорошо говорит по-английски.", en: "My friend ___ (speak) English very well.",
+      accept: [["speaks"]], why: "Постоянный факт → Present Simple; friend → speaks." },
+    { ru: "Вчера он пришёл домой поздно.", en: "Yesterday he ___ (come) home late.",
+      accept: [["came"]], why: "Yesterday → came." },
+    { ru: "Сейчас дети играют во дворе.", en: "The children ___ (play) in the yard now.",
+      accept: [["are playing"]], why: "now → are playing." },
+    { ru: "Я не знаю этого человека.", en: "I ___ (not / know) this man.",
+      accept: [["don't know", "do not know"]], why: "Постоянное состояние → Present Simple: don't know." },
+    { ru: "На прошлой неделе мы были в музее.", en: "Last week we ___ (be) at the museum.",
+      accept: [["were"]], why: "we → were." },
+    { ru: "Она обычно готовит ужин сама.", en: "She usually ___ (cook) dinner herself.",
+      accept: [["cooks"]], why: "usually → cooks." },
+    { ru: "Смотри! Птицы летают над домом.", en: "Look! The birds ___ (fly) over the house.",
+      accept: [["are flying"]], why: "Look! + birds → are flying." },
+    { ru: "Ты помог маме вчера?", en: "___ you ___ (help) your mother yesterday?",
+      accept: [["did"], ["help"]], why: "yesterday → Did you help." },
+    { ru: "Где ты был вчера? — Я был дома.", en: "Where ___ you yesterday? — I ___ (be) at home.",
+      accept: [["were"], ["was"]], why: "you → were, I → was." },
+    { ru: "Каждое утро он бегает в парке.", en: "Every morning he ___ (run) in the park.",
+      accept: [["runs"]], why: "every morning → Present Simple; he runs." }
+  ]
+},
+{
+  num: 6,
+  title: "Перевод с английского",
+  lead: "Переведи предложения на русский, потом открой эталон и честно отметь себя кнопками «Верно» / «Не совсем».",
+  rule: '<p>Переводи по смыслу. <code>are playing</code> — «играют (сейчас)», <code>played</code> — «играли».</p>' +
+        '<p><code>\'s</code> в переводе — родительный падеж: <code>my mother\'s bag</code> — «сумка моей мамы».</p>' +
+        '<p><code>little</code> — «мало», <code>a little</code> — «немного».</p>',
+  type: "translate",
+  items: [
+    { sentences: [
+      { en: "My mother's bag is on the table.", ru: "Сумка моей мамы на столе." },
+      { en: "There are many cars in the street.", ru: "На улице много машин." }
+    ]},
+    { sentences: [
+      { en: "Last week we visited our grandmother.", ru: "На прошлой неделе мы навестили бабушку." },
+      { en: "The children are playing football in the yard now.", ru: "Дети играют в футбол во дворе сейчас." }
+    ]},
+    { sentences: [
+      { en: "Whose book is this? — It's Peter's book.", ru: "Чья это книга? — Это книга Петра." },
+      { en: "How many lessons do you have on Monday?", ru: "Сколько уроков у тебя в понедельник?" }
+    ]},
+    { sentences: [
+      { en: "We have a little milk.", ru: "У нас есть немного молока." },
+      { en: "My sister usually gets up at seven.", ru: "Моя сестра обычно встаёт в семь." }
+    ]},
+    { sentences: [
+      { en: "Look! It is raining.", ru: "Смотри! Идёт дождь." },
+      { en: "Yesterday the weather was cold.", ru: "Вчера погода была холодной." }
+    ]},
+    { sentences: [
+      { en: "My friends' flat is very big.", ru: "Квартира моих друзей очень большая." },
+      { en: "She doesn't eat meat.", ru: "Она не ест мясо." }
+    ]},
+    { sentences: [
+      { en: "There is little bread at home.", ru: "Дома мало хлеба." },
+      { en: "What are they watching now?", ru: "Что они сейчас смотрят?" }
+    ]},
+    { sentences: [
+      { en: "My father's friends work at a factory.", ru: "Друзья моего отца работают на заводе." },
+      { en: "We didn't go to school yesterday.", ru: "Вчера мы не ходили в школу." }
+    ]}
+  ]
+}
+];
+
+const VARIANTS = [
+  { id: "a", name: "Вариант 1", tasks: TASKS },
+  { id: "b", name: "Вариант 2", tasks: TASKS_V2 },
+  { id: "c", name: "Вариант 3", tasks: TASKS_V3 },
+  { id: "d", name: "Вариант 4 · случайный", dynamic: true }
+];
+
+/* по два упражнения на задание */
+const LIMIT = 2;
+
+/* ключевые слова для самопроверки: английское предложение → основы слов.
+   Через | — допустимые варианты (любой подойдёт). Слово засчитывается,
+   если в переводе есть слово, начинающееся с этой основы (любая форма). */
+const KEYMAP = {
+  /* — вариант 1 — */
+  "My friend's flat is on the fifth floor.": ["квартир", "друг", "пят|этаж"],
+  "There are a lot of books on the shelf.": ["много|множ", "книг", "полк"],
+  "Yesterday I went to the shop and bought some bread and milk.": ["вчер", "магазин", "хлеб"],
+  "My mother is cooking dinner in the kitchen now.": ["мам", "готов", "ужин"],
+  "Whose bag is this? — It's my sister's bag.": ["сумк", "сестр"],
+  "How many students are there in your class?": ["скольк", "ученик|студент", "класс"],
+  "We don't have much time, so let's hurry.": ["врем", "мало|немного|нет", "спеш|потороп|быстре"],
+  "He usually gets up at seven o'clock.": ["обычно", "вста|просыпа", "сем|7"],
+  "Look! The children are playing in the yard.": ["смотр|глян", "дет", "игра", "двор"],
+  "Last summer we were at the sea.": ["лет", "мор"],
+  "My parents' room is very big and light.": ["комнат", "родител", "больш"],
+  "She doesn't like coffee, she likes tea.": ["люб", "кофе", "чай"],
+  "There is little milk in the fridge.": ["мал", "молок", "холодильник"],
+  "What are you doing now?": ["что", "дела|занима", "сейчас|теперь"],
+  "Peter's sister works at school.": ["сестр", "пет", "работ"],
+  "I didn't see him yesterday.": ["вчер", "вид"],
+  /* — вариант 2 — */
+  "My brother's car is in the yard.": ["машин", "брат", "двор"],
+  "There are a lot of people in the street.": ["много|множ", "люд|человек", "улиц"],
+  "Yesterday she bought a new dress.": ["вчер", "куп", "плать"],
+  "My father is reading a newspaper now.": ["отец|пап", "чита", "газет"],
+  "Whose pen is this? — It's my brother's pen.": ["ручк", "брат"],
+  "How much water is there in the bottle?": ["скольк", "вод", "бутылк"],
+  "We have very little time.": ["очень", "мал", "врем"],
+  "He usually goes to school by bus.": ["обычно", "школ", "автобус"],
+  "Look! The cat is sleeping on the chair.": ["смотр|глян", "кот", "спит", "стул"],
+  "Last winter we were in the village.": ["зим", "деревн"],
+  "My grandparents' house is very old.": ["дом", "дедушк", "бабушк", "стар"],
+  "She doesn't like fish, she likes meat.": ["люб", "рыб", "мяс"],
+  "There are few books on the shelf.": ["мал", "книг", "полк"],
+  "What is she doing now?": ["что", "дела|занима", "сейчас|теперь"],
+  "My sister's friends study at the university.": ["друз|друг", "сестр", "университет|учатся|учат"],
+  "We didn't go to the park yesterday.": ["вчер", "парк", "шли|пош|ходил"],
+  /* — вариант 3 — */
+  "My mother's bag is on the table.": ["сумк", "мам", "стол"],
+  "There are many cars in the street.": ["много|множ", "машин", "улиц"],
+  "Last week we visited our grandmother.": ["недел", "навест|посет|проведа", "бабушк"],
+  "The children are playing football in the yard now.": ["дет", "игра", "футбол", "двор"],
+  "Whose book is this? — It's Peter's book.": ["книг", "пет"],
+  "How many lessons do you have on Monday?": ["скольк", "урок", "понедельник"],
+  "We have a little milk.": ["немного|есть", "молок"],
+  "My sister usually gets up at seven.": ["сестр", "обычно", "вста|просыпа", "сем|7"],
+  "Look! It is raining.": ["смотр|глян", "дожд"],
+  "Yesterday the weather was cold.": ["вчер", "погод", "холод"],
+  "My friends' flat is very big.": ["квартир", "друз|друг", "больш"],
+  "She doesn't eat meat.": ["ест", "мяс"],
+  "There is little bread at home.": ["мал", "хлеб", "дом"],
+  "What are they watching now?": ["что", "смотр", "сейчас|теперь"],
+  "My father's friends work at a factory.": ["друз|друг", "отец|пап", "завод"],
+  "We didn't go to school yesterday.": ["вчер", "школ", "шли|пош|ходил"]
+};
+/* ==DATA-END== */
+
+/* ==PURE-START== */
+function normalize(s){
+  return String(s == null ? "" : s).toLowerCase()
+    .replace(/[\u2019\u2018`\u00B4]/g, "'")
+    .replace(/\s+/g, " ")
+    .replace(/[.!?,;:]+$/, "")
+    .trim();
+}
+function deArticle(s){
+  return normalize(s).replace(/\b(a|an|the)\b/g, " ").replace(/\s+/g, " ").trim();
+}
+function deApos(s){
+  return normalize(s).replace(/'/g, "").replace(/\s+/g, " ").trim();
+}
+function verdict(user, accepted){
+  const u = normalize(user);
+  if(!u) return { st: "empty" };
+  const list = accepted.map(normalize);
+  if(list.indexOf(u) !== -1) return { st: "ok" };
+  const ua = deArticle(u), up = deApos(u);
+  for(let i = 0; i < list.length; i++){
+    if(deArticle(list[i]) === ua) return { st: "almost", note: "Почти: проверь артикли." };
+    if(deApos(list[i]) === up) return { st: "almost", note: "Почти: проверь апостроф." };
+  }
+  return { st: "wrong" };
+}
+/* ==PURE-END== */
+
+const STORE = "eng-trainer-v3";
+let state = { answers: {}, results: {}, marks: {}, checked: {}, revealed: {}, rand: null, caught: {} };
+try {
+  const raw = localStorage.getItem(STORE);
+  if(raw){
+    const parsed = JSON.parse(raw);
+    if(parsed && typeof parsed === "object"){
+      state.answers = parsed.answers || {};
+      state.results = parsed.results || {};
+      state.marks = parsed.marks || {};
+      state.checked = parsed.checked || {};
+      state.revealed = parsed.revealed || {};
+      state.rand = parsed.rand || null;
+      state.caught = parsed.caught || {};
+    }
+  }
+} catch(e){ /* приватный режим — просто работаем без сохранения */ }
+
+function save(){
+  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch(e){}
+}
+
+function esc(s){
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+let TASK_BY_NUM = {};
+function key(num, i, suffix){
+  const t = TASK_BY_NUM[num];
+  const it = t && t.items[i];
+  const base = it && it._k;
+  return "v" + vid() + "-" + (base || ("t" + num + "-i" + i)) + (suffix ? "-" + suffix : "");
+}
+
+/* ---------- variants ---------- */
+let cur = 0;
+function vid(){ return VARIANTS[cur].id; }
+function ck(t){ return vid() + t.num; }
+
+/* индекс всех упражнений: id → item */
+const INDEX = {};
+const POOL = {};
+VARIANTS.forEach(v=>{
+  if(v.dynamic) return;
+  v.tasks.forEach(t=>{
+    t.items.forEach((it, i)=>{
+      const id = v.id + "-t" + t.num + "-i" + i;
+      INDEX[id] = it;
+      (POOL[t.num] = POOL[t.num] || []).push(id);
+    });
+  });
+});
+
+function decorate(it, id){ return Object.assign({}, it, { _k: id }); }
+
+/* задания текущего варианта: у статических — первые LIMIT упражнений,
+   у случайного — выборка из общего банка */
+function curTasks(){
+  const v = VARIANTS[cur];
+  if(!v.dynamic){
+    return v.tasks.map(t=>({
+      num: t.num, title: t.title, lead: t.lead, rule: t.rule, type: t.type,
+      items: t.items.slice(0, LIMIT).map((it, j)=> decorate(it, v.id + "-t" + t.num + "-i" + j))
+    }));
+  }
+  return VARIANTS[0].tasks.map(base=>{
+    const ids = (state.rand && state.rand[base.num]) || [];
+    return {
+      num: base.num, title: base.title, lead: base.lead, rule: base.rule, type: base.type,
+      items: ids.filter(id=> INDEX[id]).map(id=> decorate(INDEX[id], id))
+    };
+  });
+}
+
+function shuffle(a){
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+function generateRand(){
+  const sel = {};
+  VARIANTS[0].tasks.forEach(t=>{
+    sel[t.num] = shuffle((POOL[t.num] || []).slice()).slice(0, LIMIT);
+  });
+  state.rand = sel;
+  save();
+}
+
+function purgeRandom(){
+  ["answers", "results", "marks", "caught"].forEach(bucket=>{
+    Object.keys(state[bucket] || {}).forEach(k=>{ if(k.indexOf("vd-") === 0) delete state[bucket][k]; });
+  });
+  VARIANTS[0].tasks.forEach(t=>{ delete state.checked["d" + t.num]; delete state.revealed["d" + t.num]; });
+}
+
+/* ключевые слова самопроверки */
+let SENTKEYS = {};
+function ruNorm(s){
+  return String(s || "").toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]+/g, " ").trim();
+}
+function hasStem(norm, group){
+  if(!norm) return false;
+  const words = norm.split(" ");
+  const alts = group.split("|");
+  return words.some(w=> alts.some(a=> w.indexOf(a) === 0));
+}
+function missingKeys(k){
+  const keys = SENTKEYS[k] || [];
+  if(!keys.length) return [];
+  const ta = document.querySelector('textarea[data-key="' + k + '"]');
+  const norm = ruNorm(ta ? ta.value : "");
+  return keys.filter(g=> !hasStem(norm, g));
+}
+/* результат проверки на честность: сколько раз пытались засчитать ответ без ключевых слов */
+function honestyStats(){
+  let claims = 0, caught = 0;
+  Object.keys(state.marks || {}).forEach(k=>{ if(state.marks[k] === "yes") claims++; });
+  Object.keys(state.caught || {}).forEach(k=>{ if(state.caught[k]) caught++; });
+  return { claims: claims, caught: caught };
+}
+
+/* ---------- scoring ---------- */
+function pts(st){ return st === "ok" ? 1 : st === "almost" ? 0.5 : 0; }
+
+function blankKeys(t, i){
+  const n = t.num;
+  if(t.type === "double") return [key(n, i, "of"), key(n, i, "poss")];
+  if(t.type === "gaps") return t.items[i].accept.map((_, gi)=> key(n, i, "g" + gi));
+  if(t.type === "choice") return [key(n, i)];
+  return [];
+}
+function markKeys(t, i){
+  return t.items[i].sentences.map((_, si)=> key(t.num, i, "s" + si));
+}
+function scoreTask(t){
+  let earned = 0, total = 0;
+  t.items.forEach((item, i)=>{
+    if(t.type === "translate"){
+      item.sentences.forEach((_, si)=>{
+        total += 1;
+        if(state.marks[key(t.num, i, "s" + si)] === "yes") earned += 1;
+      });
+      return;
+    }
+    const keys = blankKeys(t, i);
+    total += keys.length;
+    keys.forEach(k=>{ earned += pts((state.results[k] || {}).st); });
+  });
+  return { earned: earned, total: total };
+}
+function fmt(x){ return Number.isInteger(x) ? String(x) : x.toFixed(1); }
+
+function updateHeader(){
+  let e = 0, tot = 0;
+  curTasks().forEach(t=>{ const s = scoreTask(t); e += s.earned; tot += s.total; });
+  const bar = document.getElementById("bar");
+  const earnedEl = document.getElementById("earned");
+  const totalEl = document.getElementById("total");
+  if(totalEl) totalEl.textContent = tot;
+  if(earnedEl) earnedEl.textContent = fmt(e);
+  if(bar) bar.style.width = (tot ? (e / tot * 100) : 0).toFixed(1) + "%";
+  return { e: e, tot: tot };
+}
+
+/* ---------- rendering ---------- */
+function gapHTML(t, item, i){
+  const parts = item.en.split("___");
+  let html = "";
+  const nGaps = parts.length - 1;
+  for(let p = 0; p < parts.length; p++){
+    html += esc(parts[p]);
+    if(p < nGaps){
+      const k = key(t.num, i, "g" + p);
+      html += '<input class="gap" data-key="' + k + '" autocomplete="off" autocorrect="off" ' +
+              'autocapitalize="off" spellcheck="false" value="' + esc(state.answers[k] || "") + '" ' +
+              'aria-label="пропуск ' + (p + 1) + '">';
+    }
+  }
+  return html;
+}
+
+function itemHTML(t, item, i){
+  const n = t.num;
+  let body = "";
+  if(t.type === "double"){
+    const kOf = key(n, i, "of"), kP = key(n, i, "poss");
+    body =
+      '<div class="pairgrid">' +
+        '<div class="slot"><div class="cap">с <em>of</em></div>' +
+          '<input data-key="' + kOf + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ' +
+            'value="' + esc(state.answers[kOf] || "") + '" aria-label="вариант с of">' +
+          '<div class="fb" data-fb="' + kOf + '"></div>' +
+        '</div>' +
+        '<div class="slot"><div class="cap">притяжательный <em>\'s</em></div>' +
+          '<input data-key="' + kP + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ' +
+            'value="' + esc(state.answers[kP] || "") + '" aria-label="вариант с притяжательным падежом">' +
+          '<div class="fb" data-fb="' + kP + '"></div>' +
+        '</div>' +
+      '</div>';
+  } else if(t.type === "gaps"){
+    body = '<div class="sent">' + gapHTML(t, item, i) + '</div>';
+    item.accept.forEach((_, gi)=>{
+      const k = key(n, i, "g" + gi);
+      body += '<div class="fb" data-fb="' + k + '"></div>';
+    });
+  } else if(t.type === "choice"){
+    const k = key(n, i);
+    const cur = state.answers[k] || "";
+    body = '<div class="sent">' + gapHTMLChoice(t, item, i) + '</div>' +
+           '<div class="fb" data-fb="' + k + '"></div>';
+  } else if(t.type === "translate"){
+    item.sentences.forEach((s, si)=>{
+      const k = key(n, i, "s" + si);
+      const letter = si === 0 ? "a" : "b";
+      SENTKEYS[k] = KEYMAP[s.en] || [];
+      body +=
+        '<div class="sub">' +
+          '<div class="src"><b>' + letter + ')</b>' + esc(s.en) + '</div>' +
+          '<textarea class="ta" data-key="' + k + '" rows="2" placeholder="Твой перевод...">' +
+            esc(state.answers[k] || "") + '</textarea>' +
+          '<div class="kwarn" data-kwarn="' + k + '" hidden></div>' +
+          '<div class="ref"><b>Эталон:</b> ' + esc(s.ru) + '</div>' +
+          '<div class="selfmark" data-key="' + k + '">' +
+            '<button class="mk" data-mark="yes" data-mkey="' + k + '" type="button">Верно</button>' +
+            '<button class="mk" data-mark="no" data-mkey="' + k + '" type="button">Не совсем</button>' +
+          '</div>' +
+        '</div>';
+    });
+  }
+
+  const ru = t.type === "translate" ? "" : '<div class="ru">' + esc(item.ru) + '</div>';
+  const why = item.why ? '<div class="why">' + esc(item.why) + '</div>' : "";
+  return '<div class="item" data-item="' + i + '"><div class="row"><span class="n">' + (i + 1) + '.</span>' +
+         '<div style="flex:1">' + body + '</div></div>' + ru + why + '</div>';
+}
+
+function gapHTMLChoice(t, item, i){
+  const k = key(t.num, i);
+  const cur = state.answers[k] || "";
+  const parts = item.en.split("___");
+  let opts = '<option value="">— выбери —</option>';
+  OPTIONS4.forEach(o=>{
+    opts += '<option value="' + esc(o) + '"' + (cur === o ? " selected" : "") + '>' + esc(o) + '</option>';
+  });
+  return esc(parts[0]) + '<select class="sel" data-key="' + k + '" aria-label="выбор слова">' + opts + '</select>' + esc(parts[1] || "");
+}
+
+function sectionHTML(t){
+  const rule = t.rule ? '<details class="rule"><summary>Правило</summary><div class="rule-body">' + t.rule + '</div></details>' : "";
+  const items = t.items.map((item, i)=> itemHTML(t, item, i)).join("");
+  const lead = t.type === "translate"
+    ? "Переведи предложения на русский и отметь себя. Сайт сам сверит перевод по ключевым словам и честно скажет, можно ли засчитать ответ."
+    : t.lead;
+  return '<section class="task" id="task-' + t.num + '" data-num="' + t.num + '">' +
+    '<div class="card">' +
+      '<h2>Задание ' + t.num + '. ' + esc(t.title) + '</h2>' +
+      '<p class="lead">' + esc(lead) + '</p>' +
+      rule +
+      '<div class="actions">' +
+        '<button class="btn primary" data-check="' + t.num + '" type="button">Проверить</button>' +
+        '<button class="btn" data-reveal="' + t.num + '" type="button">Показать ответы</button>' +
+        '<button class="btn ghost" data-clear="' + t.num + '" type="button">Очистить</button>' +
+        '<span class="taskscore" id="score-' + t.num + '"></span>' +
+      '</div>' +
+      items +
+    '</div>' +
+  '</section>';
+}
+
+function summaryHTML(){
+  return '<section class="task" id="task-summary">' +
+    '<div class="card">' +
+      '<h2>Итог</h2>' +
+      '<p class="lead">Счёт обновляется после каждой проверки. Задания с пометкой «с подсказкой» считались с открытыми ответами — имей это в виду. Сейчас открыт ' + esc(VARIANTS[cur].name) + '.</p>' +
+      '<div class="bigscore"><span class="v" id="bigv">0</span><span class="of" id="bigof">из 88</span></div>' +
+      '<div id="rows"></div>' +
+      '<div class="verdict" id="verdict">Пройди задания — здесь появится разбор.</div>' +
+      '<div class="honesty" id="honesty"></div>' +
+      '<div class="actions" style="margin-top:16px">' +
+        '<button class="btn ghost" id="resetAll" type="button">Сбросить всё</button>' +
+      '</div>' +
+    '</div>' +
+  '</section>';
+}
+
+function buildUI(){
+  const tabs = document.getElementById("tabs");
+  const main = document.getElementById("main");
+  const tasks = curTasks();
+
+  TASK_BY_NUM = {};
+  SENTKEYS = {};
+  tasks.forEach(t=>{ TASK_BY_NUM[t.num] = t; });
+
+  tabs.innerHTML = "";
+  tasks.forEach(t=>{
+    const b = document.createElement("button");
+    b.className = "tab";
+    b.type = "button";
+    b.dataset.tab = String(t.num);
+    b.textContent = String(t.num);
+    b.title = t.title;
+    tabs.appendChild(b);
+  });
+  const bs = document.createElement("button");
+  bs.className = "tab";
+  bs.type = "button";
+  bs.dataset.tab = "summary";
+  bs.textContent = "Итог";
+  tabs.appendChild(bs);
+
+  main.innerHTML = tasks.map(sectionHTML).join("") + summaryHTML();
+  syncWidths();
+  refresh();
+}
+
+function buildVariantNav(){
+  const nav = document.getElementById("vertabs");
+  if(!nav) return;
+  nav.innerHTML = "";
+  const label = document.createElement("span");
+  label.className = "vlabel";
+  label.textContent = "Вариант";
+  nav.appendChild(label);
+  VARIANTS.forEach((v, i)=>{
+    const b = document.createElement("button");
+    b.className = "vtab" + (i === cur ? " active" : "");
+    b.type = "button";
+    b.dataset.variant = String(i);
+    b.textContent = v.dynamic ? "Р" : String(i + 1);
+    b.title = v.name;
+    nav.appendChild(b);
+  });
+  if(VARIANTS[cur].dynamic){
+    const rb = document.createElement("button");
+    rb.className = "vtab reshuffle";
+    rb.id = "reshuffle";
+    rb.type = "button";
+    rb.textContent = "↻ другие";
+    rb.title = "Собрать другой случайный набор";
+    nav.appendChild(rb);
+  }
+  const hint = document.createElement("span");
+  hint.className = "vhint";
+  hint.textContent = VARIANTS[cur].dynamic
+    ? "случайные упражнения из банка всех трёх вариантов"
+    : "у каждого варианта свои предложения и свой счёт";
+  nav.appendChild(hint);
+  const vn = document.getElementById("vname");
+  if(vn) vn.textContent = VARIANTS[cur].name;
+}
+
+/* ---------- paint ---------- */
+function paint(t){
+  const root = document.getElementById("task-" + t.num);
+  if(!root) return;
+  root.classList.toggle("revealed", !!state.checked[ck(t)]);
+
+  root.querySelectorAll("input.gap, select.sel, input[data-key]").forEach(el=>{
+    el.classList.remove("ok", "almost", "wrong");
+    if(el.tagName === "TEXTAREA") return;
+  });
+  root.querySelectorAll(".fb").forEach(el=>{
+    el.textContent = "";
+    el.hidden = true;
+    el.className = "fb";
+  });
+
+  t.items.forEach((item, i)=>{
+    const keys = blankKeys(t, i);
+    keys.forEach(k=>{
+      const r = state.results[k];
+      if(!r || !r.st || r.st === "empty") return;
+      const el = root.querySelector('[data-key="' + k + '"]');
+      if(el) el.classList.add(r.st);
+      const fb = root.querySelector('[data-fb="' + k + '"]');
+      if(fb && r.msg){
+        fb.textContent = r.msg;
+        fb.hidden = false;
+        fb.className = "fb " + r.st;
+      }
+    });
+
+    const itemEl = root.querySelector('.item[data-item="' + i + '"]');
+    if(itemEl && keys.length){
+      const sts = keys.map(k=> (state.results[k] || {}).st).filter(s=> s && s !== "empty");
+      itemEl.classList.remove("ok", "almost", "wrong");
+      itemEl.classList.toggle("resolved", sts.length > 0);
+      if(sts.length === keys.length){
+        if(sts.every(s=> s === "ok")) itemEl.classList.add("ok");
+        else if(sts.some(s=> s === "ok" || s === "almost")) itemEl.classList.add("almost");
+        else itemEl.classList.add("wrong");
+      }
+    }
+
+    if(t.type === "translate"){
+      markKeys(t, i).forEach(k=>{
+        const box = root.querySelector('.selfmark[data-key="' + k + '"]');
+        if(!box) return;
+        const m = state.marks[k];
+        box.querySelectorAll(".mk").forEach(b=> b.classList.toggle("active", b.dataset.mark === m));
+      });
+    }
+  });
+
+  const sc = scoreTask(t);
+  const scoreEl = document.getElementById("score-" + t.num);
+  if(scoreEl){
+    const pct = sc.total ? Math.round(sc.earned / sc.total * 100) : 0;
+    scoreEl.innerHTML = "Верно: <b>" + fmt(sc.earned) + "</b> из " + sc.total + " (" + pct + "%)";
+  }
+}
+
+function refresh(){
+  curTasks().forEach(t=> paint(t));
+  updateHeader();
+  paintSummary();
+  document.querySelectorAll(".tab[data-tab]").forEach(b=>{
+    if(b.dataset.tab === "summary") return;
+    const n = Number(b.dataset.tab);
+    b.classList.toggle("done", !!state.checked[vid() + n]);
+  });
+}
+
+function paintSummary(){
+  const rows = document.getElementById("rows");
+  if(!rows) return;
+  let e = 0, tot = 0;
+  let html = "";
+  curTasks().forEach(t=>{
+    const s = scoreTask(t);
+    e += s.earned; tot += s.total;
+    const pct = s.total ? (s.earned / s.total * 100) : 0;
+    html += '<div class="srow"><span class="name">' + t.num + '. ' + esc(t.title) +
+            (state.revealed[ck(t)] ? ' <span class="tag">с подсказкой</span>' : '') +
+            '</span><div class="mini"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+            '<span class="pts"><b>' + fmt(s.earned) + '</b> / ' + s.total + '</span></div>';
+  });
+  rows.innerHTML = html;
+  const bv = document.getElementById("bigv");
+  const bo = document.getElementById("bigof");
+  if(bv) bv.textContent = fmt(e);
+  if(bo) bo.textContent = "из " + tot;
+
+  const pct = tot ? e / tot * 100 : 0;
+  const v = document.getElementById("verdict");
+  if(v){
+    let msg;
+    if(e === 0) msg = "Пока пусто. Начни с первого задания — там всего два примера.";
+    else if(pct >= 90) msg = "Отлично: " + Math.round(pct) + "%. К контрольной готов. Прогони ещё раз завтра утром — и всё.";
+    else if(pct >= 75) msg = "Хорошо: " + Math.round(pct) + "%. Осталось подтянуть пару тем — посмотри, где больше всего красного.";
+    else if(pct >= 50) msg = "Половина пути: " + Math.round(pct) + "%. Разбери ошибки по кнопке «Правило» и пройди задания заново.";
+    else msg = "Пока " + Math.round(pct) + "%. Это нормально для первого раза — открой правило и пройди заново, будет заметно легче.";
+    v.textContent = msg;
+  }
+
+  const hn = document.getElementById("honesty");
+  if(hn){
+    const st = honestyStats();
+    if(!st.claims && !st.caught){
+      hn.hidden = true;
+      hn.textContent = "";
+    } else {
+      hn.hidden = false;
+      let parts = [];
+      parts.push("Подтверждено «Верно»: <b>" + st.claims + "</b>");
+      if(st.caught){
+        parts.push("<span class=\"bad\">попыток засчитать без ключевых слов: " + st.caught + "</span>");
+      } else {
+        parts.push("<span class=\"good\">без нарушений</span>");
+      }
+      hn.innerHTML = "Самопроверка: " + parts.join(" · ") + ".";
+    }
+  }
+}
+
+/* ---------- evaluation ---------- */
+function bestOf(accepted){ return accepted[0]; }
+
+function evaluate(t){
+  if(t.type === "translate"){
+    state.checked[ck(t)] = true;
+    save();
+    paint(t);
+    updateHeader();
+    paintSummary();
+    return;
+  }
+  let answered = 0;
+
+  t.items.forEach((item, i)=>{
+    if(t.type === "double"){
+      const kOf = key(t.num, i, "of"), kP = key(t.num, i, "poss");
+      const aOf = state.answers[kOf] || "", aP = state.answers[kP] || "";
+      if(normalize(aOf)) answered++;
+      if(normalize(aP)) answered++;
+
+      let vOf = verdict(aOf, item.of);
+      let vP = verdict(aP, item.poss);
+
+      if(vOf.st !== "ok" && vOf.st !== "empty" && verdict(aOf, item.poss).st === "ok"){
+        vOf = { st: "wrong", msg: "Это притяжательный падеж. Здесь нужен вариант с of: " + bestOf(item.of) };
+      }
+      if(vP.st !== "ok" && vP.st !== "empty" && verdict(aP, item.of).st === "ok"){
+        vP = { st: "wrong", msg: "Это вариант с of. Здесь нужен притяжательный падеж: " + bestOf(item.poss) };
+      }
+      state.results[kOf] = { st: vOf.st, msg: vOf.msg || (vOf.st === "ok" || vOf.st === "empty" ? "" :
+        (vOf.note ? vOf.note + " " : "") + "Правильно: " + bestOf(item.of)) };
+      state.results[kP] = { st: vP.st, msg: vP.msg || (vP.st === "ok" || vP.st === "empty" ? "" :
+        (vP.note ? vP.note + " " : "") + "Правильно: " + bestOf(item.poss)) };
+      return;
+    }
+
+    if(t.type === "gaps"){
+      item.accept.forEach((acc, gi)=>{
+        const k = key(t.num, i, "g" + gi);
+        const val = state.answers[k] || "";
+        if(normalize(val)) answered++;
+        const v = verdict(val, acc);
+        state.results[k] = {
+          st: v.st,
+          msg: (v.st === "ok" || v.st === "empty") ? "" :
+               (v.note ? v.note + " " : "") + "Правильно: " + bestOf(acc)
+        };
+      });
+      return;
+    }
+
+    if(t.type === "choice"){
+      const k = key(t.num, i);
+      const val = state.answers[k] || "";
+      if(val) answered++;
+      const v = val ? (normalize(val) === normalize(item.answer) ? { st: "ok" } : { st: "wrong" }) : { st: "empty" };
+      state.results[k] = {
+        st: v.st,
+        msg: v.st === "wrong" ? "Правильно: " + item.answer : ""
+      };
+    }
+  });
+
+  if(answered > 0) state.checked[ck(t)] = true;
+  save();
+  paint(t);
+  updateHeader();
+  paintSummary();
+}
+
+/* ---------- actions ---------- */
+function syncInputs(){
+  document.querySelectorAll("[data-key]").forEach(el=>{
+    if(el.classList.contains("mk")) return;
+    const v = state.answers[el.dataset.key] || "";
+    if(el.value !== v) el.value = v;
+  });
+  syncWidths();
+}
+
+function syncWidths(){
+  document.querySelectorAll("input.gap").forEach(el=>{
+    const len = (el.value || "").length;
+    el.style.width = Math.max(6, Math.min(26, len + 2)) + "ch";
+  });
+}
+
+function revealTask(t){
+  if(t.type === "translate"){
+    state.checked[ck(t)] = true;
+    state.revealed[ck(t)] = true;
+    save();
+    paint(t);
+    updateHeader();
+    paintSummary();
+    return;
+  }
+  t.items.forEach((item, i)=>{
+    if(t.type === "double"){
+      state.answers[key(t.num, i, "of")] = bestOf(item.of);
+      state.answers[key(t.num, i, "poss")] = bestOf(item.poss);
+    } else if(t.type === "gaps"){
+      item.accept.forEach((acc, gi)=>{ state.answers[key(t.num, i, "g" + gi)] = bestOf(acc); });
+    } else if(t.type === "choice"){
+      state.answers[key(t.num, i)] = item.answer;
+    }
+  });
+  state.revealed[ck(t)] = true;
+  state.checked[ck(t)] = true;
+  syncInputs();
+  evaluate(t);
+}
+
+function clearTask(t){
+  t.items.forEach((item, i)=>{
+    blankKeys(t, i).forEach(k=>{
+      delete state.answers[k];
+      delete state.results[k];
+    });
+    if(t.type === "translate") markKeys(t, i).forEach(k=> delete state.marks[k]);
+  });
+  delete state.checked[ck(t)];
+  delete state.revealed[ck(t)];
+  document.getElementById("task-" + t.num).classList.remove("revealed");
+  save();
+  syncInputs();
+  refresh();
+}
+
+function activate(tab){
+  document.querySelectorAll("section.task").forEach(s=> s.classList.remove("active"));
+  document.querySelectorAll(".tab[data-tab]").forEach(b=> b.classList.toggle("active", b.dataset.tab === String(tab)));
+  const target = document.getElementById("task-" + tab);
+  if(target) target.classList.add("active");
+  const h = "#" + vid() + tab;
+  if(location.hash !== h) history.replaceState(null, "", h);
+  window.scrollTo({ top: 0, behavior: "instant" in document.documentElement.style ? "instant" : "auto" });
+}
+
+/* ---------- events ---------- */
+document.addEventListener("input", function(e){
+  const el = e.target;
+  if(!el || !el.dataset || !el.dataset.key) return;
+  if(el.tagName === "SELECT") return;
+  state.answers[el.dataset.key] = el.value;
+  save();
+  if(el.classList.contains("gap")){
+    const len = el.value.length;
+    el.style.width = Math.max(6, Math.min(26, len + 2)) + "ch";
+  }
+  const r = state.results[el.dataset.key];
+  if(r){
+    delete state.results[el.dataset.key];
+    el.classList.remove("ok", "almost", "wrong");
+    const fb = el.closest(".item") ? el.closest(".item").querySelector('[data-fb="' + el.dataset.key + '"]') : null;
+    if(fb){ fb.hidden = true; fb.textContent = ""; fb.className = "fb"; }
+  }
+  if(el.tagName === "TEXTAREA"){
+    const warn = document.querySelector('[data-kwarn="' + el.dataset.key + '"]');
+    if(warn){ warn.hidden = true; warn.textContent = ""; }
+  }
+});
+
+document.addEventListener("change", function(e){
+  const el = e.target;
+  if(el && el.tagName === "SELECT" && el.dataset.key){
+    state.answers[el.dataset.key] = el.value;
+    save();
+    el.classList.remove("ok", "wrong");
+  }
+});
+
+document.addEventListener("click", function(e){
+  if(e.target.closest("#reshuffle")){
+    purgeRandom();
+    generateRand();
+    buildUI();
+    activate("1");
+    return;
+  }
+
+  const vb = e.target.closest(".vtab");
+  if(vb){
+    const idx = Number(vb.dataset.variant);
+    if(idx !== cur && VARIANTS[idx]){
+      cur = idx;
+      if(VARIANTS[cur].dynamic && !state.rand) generateRand();
+      save();
+      buildVariantNav();
+      buildUI();
+      activate("1");
+    }
+    return;
+  }
+
+  const tb = e.target.closest(".tab");
+  if(tb){ activate(tb.dataset.tab); return; }
+
+  const chk = e.target.closest("[data-check]");
+  if(chk){
+    const t = curTasks().find(x=> x.num === Number(chk.dataset.check));
+    if(t) evaluate(t);
+    return;
+  }
+
+  const rev = e.target.closest("[data-reveal]");
+  if(rev){
+    const t = curTasks().find(x=> x.num === Number(rev.dataset.reveal));
+    if(t) revealTask(t);
+    return;
+  }
+
+  const clr = e.target.closest("[data-clear]");
+  if(clr){
+    const t = curTasks().find(x=> x.num === Number(clr.dataset.clear));
+    if(t) clearTask(t);
+    return;
+  }
+
+  const mk = e.target.closest(".mk");
+  if(mk){
+    const k = mk.dataset.mkey;
+    const warn = document.querySelector('[data-kwarn="' + k + '"]');
+    const ta = document.querySelector('textarea[data-key="' + k + '"]');
+
+    if(mk.dataset.mark === "yes"){
+      if(!ruNorm(ta ? ta.value : "").length){
+        if(warn){
+          warn.hidden = false;
+          warn.textContent = "Засчитать нечего: перевод пустой. Сначала напиши перевод.";
+        }
+        return;
+      }
+      const miss = missingKeys(k);
+      if(miss.length){
+        state.caught[k] = true;
+        delete state.marks[k];
+        save();
+        if(warn){
+          warn.hidden = false;
+          warn.textContent = "Нечестно: в переводе нет обязательных слов (" +
+            miss.map(g=> g.split("|")[0]).join(", ") + "). Ответ не засчитан.";
+        }
+        const box = mk.closest(".selfmark");
+        if(box) box.querySelectorAll(".mk").forEach(b=> b.classList.remove("active"));
+        const sec0 = mk.closest("section.task");
+        const t0 = sec0 ? curTasks().find(x=> String(x.num) === sec0.dataset.num) : null;
+        if(t0){ state.checked[ck(t0)] = true; paint(t0); paintSummary(); updateHeader(); }
+        return;
+      }
+    }
+
+    if(warn){ warn.hidden = true; warn.textContent = ""; }
+    state.marks[k] = state.marks[k] === mk.dataset.mark ? null : mk.dataset.mark;
+    if(!state.marks[k]) delete state.marks[k];
+    save();
+    const box = mk.closest(".selfmark");
+    if(box) box.querySelectorAll(".mk").forEach(b=> b.classList.toggle("active", b.dataset.mark === state.marks[k]));
+    const sec = mk.closest("section.task");
+    const t = sec ? curTasks().find(x=> String(x.num) === sec.dataset.num) : null;
+    if(t){ state.checked[ck(t)] = true; save(); paint(t); paintSummary(); updateHeader(); }
+    return;
+  }
+
+  if(e.target.id === "resetAll"){
+    if(!confirm("Сбросить все ответы и счёт во всех вариантах?")) return;
+    state = { answers: {}, results: {}, marks: {}, checked: {}, revealed: {}, rand: null, caught: {} };
+    purgeRandom();
+    generateRand();
+    save();
+    document.querySelectorAll("section.task").forEach(s=> s.classList.remove("revealed"));
+    buildUI();
+    return;
+  }
+});
+
+document.addEventListener("keydown", function(e){
+  if(e.key !== "Enter") return;
+  const el = e.target;
+  if(!el || !el.dataset || !el.dataset.key) return;
+  if(el.tagName === "TEXTAREA") return;
+  const section = el.closest("section.task");
+  if(!section) return;
+  const fields = Array.from(section.querySelectorAll("input.gap, select.sel, .slot input"));
+  const idx = fields.indexOf(el);
+  if(idx === -1) return;
+  e.preventDefault();
+  if(idx + 1 < fields.length){
+    fields[idx + 1].focus();
+    fields[idx + 1].select && fields[idx + 1].select();
+  } else {
+    const btn = section.querySelector("[data-check]");
+    if(btn) btn.click();
+  }
+});
+
+/* ---------- eye: следит за курсором ---------- */
+(function initEye(){
+  const wrap = document.getElementById("eye");
+  const svg = document.getElementById("eyeSvg");
+  const gaze = document.getElementById("eyeGaze");
+  if(!wrap || !svg || !gaze) return;
+
+  const MAX_X = 21, MAX_Y = 8;
+  const IDLE_AFTER = 2400;
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let tx = 0, ty = 0;
+  let lastMove = -1e9, t0 = performance.now(), raf = 0, running = true;
+
+  function apply(){
+    gaze.style.transform = "translate(" + tx.toFixed(2) + "px, " + ty.toFixed(2) + "px)";
+  }
+
+  function aim(e){
+    const r = svg.getBoundingClientRect();
+    if(!r.width) return;
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if(d < 2){ tx = 0; ty = 0; }
+    else {
+      const k = Math.min(1, d / 420);
+      tx = (dx / d) * MAX_X * k;
+      ty = (dy / d) * MAX_Y * k;
+    }
+    lastMove = performance.now();
+    apply();
+  }
+
+  document.addEventListener("pointermove", aim, { passive: true });
+  document.addEventListener("pointerdown", aim, { passive: true });
+  document.addEventListener("touchmove", function(e){
+    if(e.touches && e.touches[0]) aim(e.touches[0]);
+  }, { passive: true });
+
+  /* без курсора глаз медленно “оглядывается” */
+  function frame(now){
+    if(!running) return;
+    raf = requestAnimationFrame(frame);
+    if(now - lastMove > IDLE_AFTER){
+      const t = (now - t0) / 1000;
+      tx = Math.sin(t * 0.55) * MAX_X * 0.8;
+      ty = Math.sin(t * 0.9 + 1.1) * MAX_Y * 0.6;
+      apply();
+    }
+  }
+  raf = requestAnimationFrame(frame);
+
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden){
+      running = false;
+      cancelAnimationFrame(raf);
+    } else if(!running){
+      running = true;
+      raf = requestAnimationFrame(frame);
+    }
+  });
+
+  if(!reduce){
+    (function blink(){
+      setTimeout(function(){
+        wrap.classList.add("blink");
+        setTimeout(function(){ wrap.classList.remove("blink"); }, 380);
+        blink();
+      }, 3400 + Math.random() * 5600);
+    })();
+  }
+})();
+
+/* ---------- boot ---------- */
+if(!state.rand) generateRand();
+buildVariantNav();
+buildUI();
+const hash = (location.hash || "").replace("#", "");
+const hm = /^([a-d])(summary|\d)$/.exec(hash);
+let startTab = "1";
+if(hm){
+  const idx = VARIANTS.findIndex(v=> v.id === hm[1]);
+  if(idx >= 0 && idx !== cur){
+    cur = idx;
+    if(VARIANTS[cur].dynamic && !state.rand) generateRand();
+    buildVariantNav();
+    buildUI();
+  }
+  startTab = hm[2];
+}
+if(document.getElementById("task-" + startTab)) activate(startTab);
+else activate("1");
+
+})();
+</script>
+</body>
+</html>

@@ -347,6 +347,23 @@ section.task.revealed .ref{display:block}
 .tag{font-size:12px;padding:2px 9px;border-radius:7px;background:var(--warnbg);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 35%, transparent);font-weight:650}
 .verdict{font-size:16.5px;margin-top:18px;padding:18px;border-radius:14px;background:color-mix(in srgb,var(--panel2) 80%,transparent);border:1px solid var(--line);line-height:1.6}
 footer{max-width:980px;margin:34px auto 0;padding:0 20px;color:var(--muted);font-size:13.5px;text-align:center}
+.buildline{
+  margin-top:10px;display:flex;gap:10px;align-items:center;justify-content:center;
+  flex-wrap:wrap;font-size:12.5px;
+}
+.buildline #buildTag{
+  font-variant-numeric:tabular-nums;letter-spacing:.3px;
+  padding:2px 9px;border-radius:99px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--panel2) 70%,transparent);
+}
+.buildline #buildTag.stale{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.buildline #forceReload{
+  font-family:inherit;font-size:12.5px;color:var(--muted);cursor:pointer;
+  background:none;border:1px solid var(--line);border-radius:99px;padding:2px 11px;
+  transition:.15s;
+}
+.buildline #forceReload:hover{color:var(--accent);border-color:var(--accent)}
+@media (hover:none){ .buildline #forceReload{min-height:36px;padding:4px 14px} }
 kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-size:12.5px;font-family:inherit}
 
 /* на тач-экранах hover не должен «залипать» после нажатия */
@@ -574,6 +591,10 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2p
 <div class="wrap"><main id="main"></main></div>
 <footer>
   Подсказка: <kbd>Enter</kbd> — следующее поле. Прогресс сохраняется в браузере.
+  <div class="buildline">
+    <span id="buildTag">версия…</span>
+    <button type="button" id="forceReload">обновить принудительно</button>
+  </div>
 </footer>
 
 <script>
@@ -2398,14 +2419,31 @@ document.addEventListener("keydown", function(e){
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let tx = 0, ty = 0;
+  let jx = 0, jy = 0;                 // микродрожь поверх взгляда
   let curX = 0, curY = 0, hasCursor = false;
   let lastMove = -1e9;
-  let raf = 0, running = true;
+  let running = true, tremorTimer = 0;
 
   function rand(a, b){ return a + Math.random() * (b - a); }
   function clamp(v, m){ return v > m ? m : (v < -m ? -m : v); }
   function apply(){
-    gaze.style.transform = "translate(" + tx.toFixed(1) + "px, " + ty.toFixed(1) + "px)";
+    gaze.style.transform = "translate(" +
+      (tx + jx).toFixed(1) + "px, " + (ty + jy).toFixed(1) + "px)";
+  }
+
+  /* Живой глаз никогда не стоит идеально ровно: между крупными рывками
+     он мелко подрагивает на доли пикселя. */
+  function tremor(){
+    if(!running) return;
+    if(Math.random() < 0.62){
+      jx = rand(-1.2, 1.2);
+      jy = rand(-0.7, 0.7);
+      apply();
+    } else {
+      jx = 0; jy = 0;
+      apply();
+    }
+    tremorTimer = setTimeout(tremor, Math.round(rand(65, 135)));
   }
 
   /* куда прыгнуть: в сторону курсора (с ошибкой) или в случайную точку */
@@ -2435,7 +2473,7 @@ document.addEventListener("keydown", function(e){
     if(!running) return;
     const now = performance.now();
     pickTarget(now);
-    apply();
+    jx = 0; jy = 0;                 // приземлился — дрожь начинается заново
     timer = setTimeout(tick, scheduleDelay(now));
   }
 
@@ -2485,16 +2523,19 @@ document.addEventListener("keydown", function(e){
     })();
   } else {
     timer = setTimeout(tick, 60);
+    tremorTimer = setTimeout(tremor, 90);
   }
 
   document.addEventListener("visibilitychange", function(){
     if(document.hidden){
       running = false;
       clearTimeout(timer);
+      clearTimeout(tremorTimer);
       cancelAnimationFrame(smoothRaf);
     } else if(!running){
       running = true;
       timer = setTimeout(tick, 80);
+      if(!reduce) tremorTimer = setTimeout(tremor, 90);
     }
   });
 
@@ -2523,6 +2564,22 @@ window.addEventListener("orientationchange", function(){
   setTimeout(function(){ paintSummary(); }, 260);
 });
 
+
+/* ---------- версия сборки в подвале ---------- */
+(function(){
+  const BUILD = "v6 · 2026-12-07";
+  const tag = document.getElementById("buildTag");
+  if(tag) tag.textContent = BUILD;
+  const btn = document.getElementById("forceReload");
+  if(btn){
+    btn.addEventListener("click", function(){
+      const u = location.origin + location.pathname + "?fresh=" + Date.now() + (location.hash || "");
+      location.replace(u);
+    });
+  }
+})();
+
+/* ---------- boot ---------- */
 if(!state.rand) generateRand();
 buildVariantNav();
 buildUI();

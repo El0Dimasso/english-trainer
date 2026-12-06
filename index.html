@@ -2435,15 +2435,15 @@ document.addEventListener("keydown", function(e){
      он мелко подрагивает на доли пикселя. */
   function tremor(){
     if(!running) return;
-    if(Math.random() < 0.62){
-      jx = rand(-1.2, 1.2);
-      jy = rand(-0.7, 0.7);
+    if(Math.random() < 0.34){
+      jx = rand(-0.7, 0.7);
+      jy = rand(-0.4, 0.4);
       apply();
     } else {
       jx = 0; jy = 0;
       apply();
     }
-    tremorTimer = setTimeout(tremor, Math.round(rand(65, 135)));
+    tremorTimer = setTimeout(tremor, Math.round(rand(230, 430)));
   }
 
   /* куда прыгнуть: в сторону курсора (с ошибкой) или в случайную точку */
@@ -2479,9 +2479,9 @@ document.addEventListener("keydown", function(e){
 
   function scheduleDelay(){
     const r = Math.random();
-    if(r < 0.46) return Math.round(rand(45, 105));     // серия быстрых рывков
-    if(r < 0.58) return Math.round(rand(520, 1150));   // задержал взгляд
-    return Math.round(rand(110, 300));                 // обычный прыжок
+    if(r < 0.22) return Math.round(rand(120, 230));     // серия быстрых рывков
+    if(r < 0.52) return Math.round(rand(650, 1300));   // задержал взгляд
+    return Math.round(rand(280, 620));                 // обычный прыжок
   }
 
   function aim(e){
@@ -2523,7 +2523,7 @@ document.addEventListener("keydown", function(e){
     })();
   } else {
     timer = setTimeout(tick, 60);
-    tremorTimer = setTimeout(tremor, 90);
+    tremorTimer = setTimeout(tremor, 260);
   }
 
   document.addEventListener("visibilitychange", function(){
@@ -2535,7 +2535,7 @@ document.addEventListener("keydown", function(e){
     } else if(!running){
       running = true;
       timer = setTimeout(tick, 80);
-      if(!reduce) tremorTimer = setTimeout(tremor, 90);
+      if(!reduce) tremorTimer = setTimeout(tremor, 260);
     }
   });
 
@@ -2567,7 +2567,7 @@ window.addEventListener("orientationchange", function(){
 
 /* ---------- версия сборки в подвале ---------- */
 (function(){
-  const BUILD = "v6 · 2026-12-07";
+  const BUILD = "v7 · 2026-12-07";
   const tag = document.getElementById("buildTag");
   if(tag) tag.textContent = BUILD;
   const btn = document.getElementById("forceReload");
